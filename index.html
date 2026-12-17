@@ -16,6 +16,8 @@ header{position:sticky;top:0;z-index:5;background:rgba(14,14,17,.92);backdrop-fi
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:7px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:13px;white-space:nowrap}
+.chip.lane{background:transparent;color:var(--mut);padding:5px 12px;font-size:12.5px}
+.chip.lane[aria-selected="true"]{background:#2a2a33;color:var(--tx);border-color:var(--acc)}
 .chip[aria-selected="true"]{background:var(--acc);color:#111;border-color:var(--acc)}
 main{max-width:980px;margin:0 auto;padding:16px}
 .stage{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line);position:relative}
@@ -44,7 +46,7 @@ h3{font-size:14px;color:var(--mut);margin:20px 0 8px;font-weight:600;text-transf
 </style>
 </head>
 <body>
-<header><div class="bar"><div class="logo">SÓNG LIVE</div><div class="chips" id="chips" role="tablist"></div></div></header>
+<header><div class="bar"><div class="logo">SÓNG LIVE</div><div class="chips" id="lanes"></div><div class="chips" id="chips" role="tablist"></div></div></header>
 <main>
 <div class="warn" id="warn" hidden>Mở bằng file thì Twitch sẽ không chạy. Hãy mở qua địa chỉ https (Cloudflare Pages) hoặc localhost.</div>
 <div class="stage" id="stage"></div>
@@ -63,46 +65,75 @@ function twL(ch){return "https://player.twitch.tv/?channel="+ch+"&parent="+host+
 function bili(b){return "https://player.bilibili.com/player.html?bvid="+b+"&autoplay=0&high_quality=1"}
 var GA="UC2meuw0KeROP9cEIaKV1F2g";
 var CH=[
- {name:"GATus",lang:"Việt",tags:["Tiếng Việt","Đường trên","YouTube"],
+ {name:"GATus",lane:"top",why:"Kênh tự ghi là đường trên.",lang:"Việt",tags:["Tiếng Việt","Đường trên","YouTube"],
   desc:"Streamer Liên Minh người Việt, đường trên. Lịch live ghi trên kênh: hằng ngày 21h đến 3h (giờ Việt Nam). Mục Live chỉ có hình khi kênh đang phát.",
   live:{t:"Live (khi kênh đang phát)",src:ytLive(GA)},
   vids:[["kDqAY4kqoqw","Thử thách copy tướng: Rank 1 Aatrox Sett xếp hạng kèo trên dưới","5:40:26"],["f0Te8nD8uSY","Thử thách copy tướng: Tại hạ GATus xin lĩnh giáo công pháp của chư vị Lục Bảo","3:52:34"],["ZEi8VsCfpyo","Thử thách copy tướng: Giải cứu VinhHo","4:32:27"],["SKIwEzAJVNw","Thử thách copy tướng: Giải cứu VinhHo","5:30:04"],["8e7okEY3t5k","Restream hôm sau......","3:53:43"],["bVyXjt9XI1g","Nay có hứng cho anh em xem Sett Thách Đấu","6:02:40"],["PBizAn0tsi4","Thử thách copy tướng: Giải cứu VinhHo","6:14:07"],["8K6rEa9G_LI","Sỏi thận đại vương Phung Sát Lực","5:52:24"],["LRMEDnOx4Ms","Sỏi thận đại vương Phung Sát Lực","6:03:12"],["DQ_mgCxG094","Sỏi thận đại vương","5:17:05"]].map(function(v){return {t:v[1],d:v[2],src:yt(v[0])}}),
   links:[["Kênh YouTube","https://www.youtube.com/@quydagatus"],["Tất cả buổi live","https://www.youtube.com/@quydagatus/streams"]]},
- {name:"Meowdekaiser_",lang:"Anh",tags:["Tiếng Anh","Mordekaiser","Twitch"],
+ {name:"Meowdekaiser_",lane:"top",why:"Mordekaiser OTP, thường đi đường trên.",lang:"Anh",tags:["Tiếng Anh","Mordekaiser","Twitch"],
   desc:"Tự giới thiệu là Mordekaiser OTP, từng lên Đại Cao Thủ. Bản phát lại là cả buổi stream dài vài giờ.",
   live:{t:"Live (khi kênh đang phát)",src:twL("meowdekaiser_")},
   vids:[["2960442502","Soloqueue, bắt đầu 713 LP","7:21:51"],["2959625728","Soloqueue, bắt đầu 607 LP","11:44:33"],["2958635397","Soloqueue, hồi phục sau vụ mất 630 LP","6:47:37"],["2958575597","Soloqueue, hồi phục sau vụ mất 630 LP","1:29:00"],["2955100414","Soloqueue rồi thử PBE","3:50:35"],["2953913168","Leo lại LP, bắt đầu 220 LP","8:53:59"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
   links:[["Kênh Twitch","https://www.twitch.tv/meowdekaiser_"],["Tất cả phát lại","https://www.twitch.tv/meowdekaiser_/videos?filter=archives&sort=time"]]},
- {name:"muckfordekaiser",lang:"Bồ Đào Nha",tags:["Tiếng Bồ Đào Nha","Mordekaiser","Twitch"],
+ {name:"muckfordekaiser",lane:"top",why:"Chơi Mordekaiser, thường đi đường trên.",lang:"Bồ Đào Nha",tags:["Tiếng Bồ Đào Nha","Mordekaiser","Twitch"],
   desc:"Streamer người Brazil chơi Mordekaiser, đang thử bản dựng mới để leo hạng. Tiêu đề buổi stream ghi cứ mỗi lượt đăng ký là 20 lần hít đất.",
   live:{t:"Live (khi kênh đang phát)",src:twL("muckfordekaiser")},
   vids:[["2955067206","Bản dựng Mordekaiser mới để leo hạng","6:01:00"],["2954217699","Bản dựng Mordekaiser mới để leo hạng","5:35:40"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
   links:[["Kênh Twitch","https://www.twitch.tv/muckfordekaiser"],["Tất cả phát lại","https://www.twitch.tv/muckfordekaiser/videos?filter=archives&sort=time"]]},
- {name:"xTHExNEAx",lang:"Tây Ban Nha",tags:["Tiếng Tây Ban Nha","Udyr, Nasus, Mordekaiser","Twitch"],
+ {name:"xTHExNEAx",lane:"top",why:"Main Udyr, Nasus, Mordekaiser (đường trên hoặc đi rừng).",lang:"Tây Ban Nha",tags:["Tiếng Tây Ban Nha","Udyr, Nasus, Mordekaiser","Twitch"],
   desc:"Tự giới thiệu là main hoặc OTP của Udyr, Nasus và Mordekaiser. Kênh còn stream game khác nên mình chỉ đưa buổi chơi Liên Minh vào danh sách.",
   live:{t:"Live (khi kênh đang phát)",src:twL("xthexneax")},
   vids:[["2960045426","Leo hạng Liên Minh, có chat thoại","3:10:00"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
   links:[["Kênh Twitch","https://www.twitch.tv/xthexneax"],["Tất cả phát lại","https://www.twitch.tv/xthexneax/videos?filter=archives&sort=time"]]},
- {name:"mordeontop",lang:"Anh",tags:["Tiếng Anh","Mordekaiser","Twitch"],
+ {name:"mordeontop",lane:"top",why:"One-trick Mordekaiser, thường đi đường trên.",lang:"Anh",tags:["Tiếng Anh","Mordekaiser","Twitch"],
   desc:"Streamer tự giới thiệu là one-trick Mordekaiser và còn stream tổng hợp. Kênh nhỏ và hiện chưa lưu bản phát lại nào, nên chỉ có mục Live.",
   live:{t:"Live (khi kênh đang phát)",src:twL("mordeontop")},
   vids:[],
   links:[["Kênh Twitch","https://www.twitch.tv/mordeontop"]]},
- {name:"Solarbacca",lang:"Anh",tags:["Tiếng Anh","Gangplank","Twitch"],
+ {name:"Hà Tiều Phu",lane:"other",why:"Chưa xác minh được đường chơi chính. Kênh chỉ ghi là Thách Đấu từ mùa 2016.",tags:["Tiếng Việt","YouTube","Thách Đấu"],
+  desc:"Streamer Việt có hơn 500 nghìn người đăng ký trên YouTube, tự giới thiệu là Thách Đấu từ mùa 2016 và từng lọt top 20 server Việt Nam. Các buổi live gần đây là leo rank Thách Đấu trên server Trung Quốc.",
+  live:{t:"Live (khi kênh đang phát)",src:ytLive("UCK55e3i71X4pGaW6yTWG1aA")},
+  vids:[["ncmBmjIWxBM","Sneaky Stream",""],["Mx2UbbWYyxQ","Leo rank server Trung Quốc: chuỗi 5 trận thắng hủy diệt cao thủ Trung Quốc",""],["p85kov2xK6w","Leo rank server Trung Quốc: chơi tới 2h đêm",""],["NBVKWnP9MDg","Leo rank server Trung Quốc: chơi tới 1h đêm",""],["7QnM7VtK7x0","Thách Đấu server Trung Quốc #25",""],["JkwSzHFfX9U","Thách Đấu server Trung Quốc #24: chuỗi thắng 5-1",""],["GeMTzsjkEi0","Thách Đấu server Trung Quốc #23: chuỗi thắng 6",""],["xpZJQ5CVSw8","Thách Đấu server Trung Quốc #22",""]].map(function(v){return {t:v[1],d:v[2],src:yt(v[0])}}),
+  links:[["Kênh YouTube","https://www.youtube.com/channel/UCK55e3i71X4pGaW6yTWG1aA"],["Tất cả buổi live","https://www.youtube.com/channel/UCK55e3i71X4pGaW6yTWG1aA/streams"]]},
+ {name:"Eisukelol",lane:"adc",why:"Tiêu đề buổi stream ghi rõ Varus ADC.",tags:["Tiếng Anh","Xạ thủ","Varus","Twitch"],
+  desc:"Chơi Varus ở vị trí xạ thủ, thử bản dựng đồ của server Hàn.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("eisukelol")},
+  vids:[["2959878606","Varus ADC","2:47:08"],["2959809851","Varus ADC","1:26:38"],["2954118669","Varus ADC","5:14:34"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
+  links:[["Kênh Twitch","https://www.twitch.tv/eisukelol"]]},
+ {name:"kevduz",lane:"jungle",why:"Tiêu đề buổi stream ghi rõ Volibear Jungle main.",tags:["Tiếng Anh","Đi rừng","Volibear","Twitch"],
+  desc:"Main Volibear đi rừng, đang leo lên Ngọc Lục Bảo.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("kevduz")},
+  vids:[["2959679967","Leo lên Ngọc Lục Bảo, Volibear đi rừng","4:25:40"],["2958782131","Leo lên Ngọc Lục Bảo, Volibear đi rừng","4:37:30"],["2957902597","Leo lên Ngọc Lục Bảo, Volibear đi rừng","4:20:50"],["2956896227","Leo lên Ngọc Lục Bảo, Volibear đi rừng","4:39:40"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
+  links:[["Kênh Twitch","https://www.twitch.tv/kevduz"]]},
+ {name:"THEMISSINGWARD",lane:"jungle",why:"Tự giới thiệu là OTP Yi (tướng đi rừng), hơn 6 triệu điểm thông thạo.",tags:["Tiếng Anh","Đi rừng","Master Yi","Twitch"],
+  desc:"One-trick Master Yi. Kênh nhỏ và hiện chưa lưu bản phát lại, nên chỉ có mục Live.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("themissingward")},vids:[],
+  links:[["Kênh Twitch","https://www.twitch.tv/themissingward"]]},
+ {name:"clap_clap_city",lane:"top",why:"OTP Gwen, thường đi đường trên.",tags:["Tiếng Anh","Gwen","Thách Đấu","Twitch"],
+  desc:"Tự giới thiệu là OTP Gwen hạng Thách Đấu, đang leo hạng 1. Mỗi buổi stream rất dài, từ 4 đến gần 19 giờ.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("clap_clap_city")},
+  vids:[["2959656794","Gwen OTP, bắt đầu 2110 LP","14:39:47"],["2954164618","Gwen OTP, bắt đầu 2112 LP","9:42:36"],["2960618468","Gwen OTP, bắt đầu 2030 LP","4:36:37"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
+  links:[["Kênh Twitch","https://www.twitch.tv/clap_clap_city"]]},
+ {name:"ZedKing",lane:"mid",why:"Chơi Zed, thường đi đường giữa. Tiêu đề ghi là chơi Zed ở cả 5 vị trí.",tags:["Tiếng Pháp","Zed","Twitch"],
+  desc:"Streamer Pháp chơi Zed trong xếp hạng đơn, có cả hướng dẫn trên kênh.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("zedking")},
+  vids:[["2959778956","Zed xếp hạng đơn","6:55:17"],["2956014095","Zed xếp hạng đơn","6:07:39"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
+  links:[["Kênh Twitch","https://www.twitch.tv/zedking"]]},
+ {name:"Solarbacca",lane:"top",why:"Gangplank, đường trên.",lang:"Anh",tags:["Tiếng Anh","Gangplank","Twitch"],
   desc:"Streamer Mỹ, chuyên Gangplank, hay leo hạng ở server Hàn.",
   live:{t:"Live (khi kênh đang phát)",src:twL("solarbacca")},
   vids:[["2958956198","Giải Sajam Slam, góc nhìn hạng nhất","4:09:20"],["2958694955","Leo top 10 trước giờ Sajam Slam","4:25:00"],["2955713362","Gangplank cinema, thùng nổ","5:19:10"],["2955057158","Leo rank 1 và coaching","3:13:40"],["2955004390","Family Feud cùng các streamer","1:07:50"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
   links:[["Kênh Twitch","https://www.twitch.tv/solarbacca"],["Tất cả phát lại","https://www.twitch.tv/solarbacca/videos?filter=archives&sort=time"]]},
- {name:"柔风亚索",lang:"Trung",tags:["Tiếng Trung","Douyin","Bilibili"],
+ {name:"柔风亚索",lane:"mid",why:"Yasuo, thường đi đường giữa hoặc trên.",lang:"Trung",tags:["Tiếng Trung","Douyin","Bilibili"],
   desc:"One-trick Yasuo, từng đạt 2.649 điểm hạng 2 server Hàn. Live trên Douyin, Douyin không cho nhúng nên chỉ mở được ở trang gốc. Phát lại bên dưới là video anh ấy đăng trên Bilibili, và Bilibili cho nhúng chính thức.",
   vids:[{t:"Yasuo vs Mordekaiser",d:"7:59",src:bili("BV1xw7e6DEG4")}],
   ext:"Douyin",
   links:[["Phòng live Douyin","https://www.douyin.com/user/MS4wLjABAAAAGXw2qgdYwkBy0_oCxWbgfDMgQMqWQnd11Ou0KtgkG6Q"],["Thêm video trên Bilibili","https://search.bilibili.com/all?keyword=%E6%9F%94%E9%A3%8E%E4%BA%9A%E7%B4%A2"]]},
- {name:"小超梦ovo",lang:"Trung",tags:["Tiếng Trung","Huya"],
+ {name:"小超梦ovo",lane:"top",why:"Hay chơi Mordekaiser và tướng đường trên.",lang:"Trung",tags:["Tiếng Trung","Huya"],
   desc:"Streamer Huya, đánh nhiều Mordekaiser và các tướng đường trên. Giờ live theo thông báo trong phòng: 9h đến 14h giờ Việt Nam. Huya không cho nhúng, nên bản phát lại xem ở mục Video của phòng.",
   vids:[],ext:"Huya",
   links:[["Phòng live Huya","https://www.huya.com/257085"]]},
- {name:"阿甘爱跑步",lang:"Trung",tags:["Tiếng Trung","Douyin","Rengar"],
+ {name:"阿甘爱跑步",lane:"jungle",why:"Rengar, thường đi rừng.",lang:"Trung",tags:["Tiếng Trung","Douyin","Rengar"],
   desc:"Hạng 1 Thách Đấu Hàn lúc kiểm tra, main Rengar. Live trên Douyin. Douyin không có danh sách phát lại công khai để nhúng, nên chỉ có nút mở trang gốc và xem trận qua OP.GG.",
   vids:[],ext:"Douyin",
   links:[["Tìm trên Douyin","https://www.douyin.com/search/%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5"],["Xem trận trên OP.GG","https://op.gg/lol/summoners/kr/%E6%8A%96%E9%9F%B3%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5-xtz%E5%B0%8F%E5%BC%9F"]]}
@@ -110,7 +141,20 @@ var CH=[
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 var cur=0,curItem=null;
-CH.forEach(function(c,i){var b=document.createElement("button");b.className="chip";b.setAttribute("role","tab");b.textContent=c.name;b.onclick=function(){select(i)};$("chips").appendChild(b)});
+var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"]];
+var laneNow="all",curIdx=0;
+function renderLanes(){
+  $("lanes").innerHTML="";
+  LANES.forEach(function(l){var n=CH.filter(function(c){return l[0]==="all"||c.lane===l[0]}).length;var b=document.createElement("button");b.className="chip lane";b.setAttribute("aria-selected",String(l[0]===laneNow));b.textContent=l[1]+" ("+n+")";b.onclick=function(){laneNow=l[0];renderLanes();renderChips()};$("lanes").appendChild(b)});
+}
+function renderChips(){
+  $("chips").innerHTML="";
+  var list=CH.map(function(c,i){return i}).filter(function(i){return laneNow==="all"||CH[i].lane===laneNow});
+  if(!list.length){$("chips").innerHTML='<span class="meta">Chưa có kênh nào ở đường này mà mình xác minh được.</span>';return}
+  list.forEach(function(i){var b=document.createElement("button");b.className="chip";b.setAttribute("role","tab");b.dataset.i=i;b.textContent=CH[i].name;b.onclick=function(){select(i)};$("chips").appendChild(b)});
+  if(list.indexOf(curIdx)<0)select(list[0]);else mark();
+}
+function mark(){document.querySelectorAll("#chips .chip").forEach(function(e){e.setAttribute("aria-selected",String(+e.dataset.i===curIdx))})}
 function play(item,title,ch){
   curItem=item;
   $("stage").innerHTML='<iframe src="'+item.src+'" title="'+esc(title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
@@ -119,10 +163,9 @@ function play(item,title,ch){
   document.querySelectorAll(".item").forEach(function(e){e.setAttribute("aria-current",String(e.dataset.src===item.src))});
 }
 function select(i){
-  cur=i;var c=CH[i];
-  document.querySelectorAll(".chip").forEach(function(e,k){e.setAttribute("aria-selected",String(k===i))});
+  cur=i;curIdx=i;var c=CH[i];mark();
   $("tags").innerHTML=c.tags.map(function(t){return "<span>"+esc(t)+"</span>"}).join("");
-  $("desc").textContent=c.desc;
+  $("desc").textContent=c.desc+" Đường chơi: "+(LANES.filter(function(l){return l[0]===c.lane})[0]||["","chưa rõ"])[1].toLowerCase()+". "+c.why;
   $("links").innerHTML=c.links.map(function(l,k){return '<a class="btn'+(k?" sec":"")+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join("");
   var items=[];if(c.live)items.push(c.live);items=items.concat(c.vids);
   var h="";
@@ -134,7 +177,7 @@ function select(i){
   else{curItem=null;$("stage").innerHTML='<div class="noembed"><strong>'+esc(c.ext)+' không cho nhúng video</strong><a class="btn" style="margin-top:6px" href="'+c.links[0][1]+'" target="_blank" rel="noopener">'+esc(c.links[0][0])+'</a></div>';$("now").textContent=c.name;$("meta").textContent="Mở ngoài"}
   if(c.ext&&c.vids.length===0){}
 }
-select(0);
+renderLanes();renderChips();select(0);
 </script>
 </body>
 </html>
