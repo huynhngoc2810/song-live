@@ -73,7 +73,7 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 <div id="lists"></div>
 </main>
 <dialog id="adm"><form method="dialog" id="admForm" onsubmit="return false">
-<h2>Quản trị kênh</h2>
+<h2>Quản trị kênh</h2><div class="hint" id="aMode" style="margin-bottom:6px"></div>
 <div class="row"><div><label for="aName">Tên hiển thị</label><input id="aName" required></div>
 <div><label for="aLane">Đường chơi</label><select id="aLane"><option value="top">Đường trên</option><option value="jungle">Đi rừng</option><option value="mid">Đường giữa</option><option value="adc">Xạ thủ</option><option value="support">Hỗ trợ</option><option value="other">Chưa rõ đường</option></select></div></div>
 <div class="row"><div><label for="aPlat">Nền tảng</label><select id="aPlat"><option value="tw">Twitch</option><option value="yt">YouTube</option></select></div>
@@ -84,8 +84,8 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 <label for="aVids">Phát lại (mỗi dòng một video: link hoặc mã, có thể thêm " | tiêu đề")</label><textarea id="aVids" placeholder="https://www.twitch.tv/videos/123456789 | Leo rank&#10;https://www.youtube.com/watch?v=xxxxxxxxxxx | Tiêu đề"></textarea>
 <div class="err" id="aErr"></div>
 <div class="acts"><button type="button" class="pri" id="aSave">Thêm kênh</button><button type="button" id="aClose">Đóng</button></div>
-<h3>Kênh bạn đã thêm (lưu trên trình duyệt này)</h3><div id="aList"></div>
-<div class="acts"><button type="button" id="aExp">Xuất ra file</button><button type="button" id="aImp">Nhập từ file</button><input type="file" id="aFile" accept="application/json" hidden></div>
+<h3>Kênh bạn đã thêm</h3><div id="aList"></div>
+<div class="acts"><button type="button" id="aExp">Xuất ra file</button><button type="button" id="aImp">Nhập từ file</button><button type="button" id="aMig" hidden>Chuyển kênh trong trình duyệt lên cloud</button><input type="file" id="aFile" accept="application/json" hidden></div>
 </form></dialog>
 <script>
 var host=location.hostname;
@@ -265,6 +265,21 @@ function parseVid(plat,line){
   return id?{id:id,t:t}:null;
 }
 var customList=loadCustom();
+var cloud=false;
+function api(method,path,body){
+  var pw=sessionStorage.getItem("slpw")||prompt("Mật khẩu quản trị:");
+  if(!pw)return Promise.reject(new Error("Đã hủy."));
+  return fetch(path,{method:method,headers:{"x-admin-password":pw,"content-type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){
+    if(r.status===401){sessionStorage.removeItem("slpw");throw new Error("Sai mật khẩu.")}
+    if(r.status===503)throw new Error("Chưa cài mật khẩu hoặc kho dữ liệu trên Cloudflare.");
+    if(!r.ok)throw new Error("Lỗi lưu ("+r.status+").");
+    sessionStorage.setItem("slpw",pw);return r.json();
+  });
+}
+function updateMode(){
+  $("aMode").textContent=cloud?"Đang lưu trên cloud: mọi thiết bị đều thấy kênh bạn thêm.":"Đang lưu trên trình duyệt này (chưa nối cloud).";
+  $("aMig").hidden=!(cloud&&loadCustom().length);
+}
 var baseCount=CH.length;
 CH=CH.concat(customList.map(buildCustom));
 function refreshAfterChange(selectName){
@@ -278,9 +293,9 @@ function renderAdminList(){
   var el=$("aList");
   if(!customList.length){el.innerHTML='<div class="hint">Chưa có kênh nào.</div>';return}
   el.innerHTML="";
-  customList.forEach(function(x,i){var d=document.createElement("div");d.className="cust";var sp=document.createElement("span");sp.textContent=x.name+" ("+(x.plat==="tw"?"Twitch":"YouTube")+")";var b=document.createElement("button");b.type="button";b.className="del";b.textContent="Xóa";b.onclick=function(){if(!confirm("Xóa kênh "+x.name+"?"))return;customList.splice(i,1);saveCustom(customList);refreshAfterChange()};d.appendChild(sp);d.appendChild(b);el.appendChild(d)});
+  customList.forEach(function(x,i){var d=document.createElement("div");d.className="cust";var sp=document.createElement("span");sp.textContent=x.name+" ("+(x.plat==="tw"?"Twitch":"YouTube")+")";var b=document.createElement("button");b.type="button";b.className="del";b.textContent="Xóa";b.onclick=function(){if(!confirm("Xóa kênh "+x.name+"?"))return;if(cloud){api("DELETE","/api/channels?name="+encodeURIComponent(x.name)).then(function(l){customList=l;refreshAfterChange()}).catch(function(e){$("aErr").textContent=e.message})}else{customList.splice(i,1);saveCustom(customList);refreshAfterChange()}};d.appendChild(sp);d.appendChild(b);el.appendChild(d)});
 }
-$("admOpen").onclick=function(){$("aErr").textContent="";renderAdminList();$("adm").showModal()};
+$("admOpen").onclick=function(){$("aErr").textContent="";updateMode();renderAdminList();$("adm").showModal()};
 $("aClose").onclick=function(){$("adm").close()};
 $("aSave").onclick=function(){
   var plat=$("aPlat").value,name=$("aName").value.trim(),err=$("aErr");err.textContent="";
@@ -293,15 +308,19 @@ $("aSave").onclick=function(){
   if(bad.length){err.textContent="Không đọc được dòng: "+bad[0].slice(0,60);return}
   if(!ch&&!vids.length){err.textContent="Cần ít nhất một kênh hoặc một video.";return}
   var tags=$("aTags").value.split(",").map(function(t){return t.trim()}).filter(Boolean);
-  customList.push({name:name,lane:$("aLane").value,plat:plat,ch:ch,tags:tags,desc:$("aDesc").value.trim(),vids:vids});
+  var item={name:name,lane:$("aLane").value,plat:plat,ch:ch,tags:tags,desc:$("aDesc").value.trim(),vids:vids};
+  var done=function(){["aName","aCh","aTags","aDesc","aVids"].forEach(function(i){$(i).value=""});refreshAfterChange(name);$("adm").close()};
+  if(cloud){api("POST","/api/channels",item).then(function(l){customList=l;done()}).catch(function(e){err.textContent=e.message});return}
+  customList.push(item);
   if(!saveCustom(customList)){customList.pop();err.textContent="Trình duyệt không cho lưu (chế độ riêng tư?).";return}
-  ["aName","aCh","aTags","aDesc","aVids"].forEach(function(i){$(i).value=""});
-  refreshAfterChange(name);$("adm").close();
+  done();
 };
 $("aExp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(customList,null,1)],{type:"application/json"}));a.download="song-live-kenh.json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
 $("aImp").onclick=function(){$("aFile").click()};
-$("aFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;a.forEach(function(x){if(x&&x.name&&x.lane&&(x.plat==="tw"||x.plat==="yt")&&!customList.some(function(y){return y.name===x.name})&&!CH.some(function(c){return c.name===x.name}))customList.push({name:String(x.name),lane:String(x.lane),plat:x.plat,ch:x.ch||"",tags:x.tags||[],desc:x.desc||"",vids:(x.vids||[]).filter(function(v){return v&&v.id})})});saveCustom(customList);refreshAfterChange()}catch(e){$("aErr").textContent="File không hợp lệ."}};r.readAsText(f);this.value=""};
+$("aFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;var added=0;a.forEach(function(x){if(x&&x.name&&x.lane&&(x.plat==="tw"||x.plat==="yt")&&!customList.some(function(y){return y.name===x.name})&&!CH.some(function(c){return c.name===x.name}))customList.push({name:String(x.name),lane:String(x.lane),plat:x.plat,ch:x.ch||"",tags:x.tags||[],desc:x.desc||"",vids:(x.vids||[]).filter(function(v){return v&&v.id})});added++});if(cloud){var add=customList.splice(customList.length-added);api("POST","/api/channels",add).then(function(l){customList=l;refreshAfterChange()}).catch(function(e){$("aErr").textContent=e.message})}else{saveCustom(customList);refreshAfterChange()}}catch(e){$("aErr").textContent="File không hợp lệ."}};r.readAsText(f);this.value=""};
+$("aMig").onclick=function(){var loc=loadCustom();api("POST","/api/channels",loc).then(function(l){customList=l;localStorage.removeItem(KEY);refreshAfterChange();updateMode()}).catch(function(e){$("aErr").textContent=e.message})};
 renderLanes();renderChips();select(0);
+fetch("/api/channels",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){if(!Array.isArray(l))throw 0;cloud=true;customList=l;refreshAfterChange();updateMode()}).catch(function(){});
 </script>
 </body>
 </html>
