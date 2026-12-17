@@ -50,6 +50,17 @@ export async function onRequest({ request, env }) {
     await env.STORE.put(KEY, JSON.stringify(list));
     return json(list);
   }
+  if (request.method === "PUT") {
+    const old = new URL(request.url).searchParams.get("name") || "";
+    let body; try { body = await request.json(); } catch { return json({ error: "bad_json" }, 400); }
+    const it = clean(body);
+    const i = list.findIndex(c => c.name === old);
+    if (!it || i < 0) return json({ error: "invalid" }, 400);
+    if (list.some((c, k) => k !== i && c.name.toLowerCase() === it.name.toLowerCase())) return json({ error: "duplicate" }, 400);
+    list[i] = it;
+    await env.STORE.put(KEY, JSON.stringify(list));
+    return json(list);
+  }
   if (request.method === "DELETE") {
     const name = new URL(request.url).searchParams.get("name") || "";
     const next = list.filter(c => c.name !== name);

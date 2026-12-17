@@ -83,7 +83,7 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 <label for="aDesc">Mô tả</label><textarea id="aDesc" style="min-height:60px"></textarea>
 <label for="aVids">Phát lại (mỗi dòng một video: link hoặc mã, có thể thêm " | tiêu đề")</label><textarea id="aVids" placeholder="https://www.twitch.tv/videos/123456789 | Leo rank&#10;https://www.youtube.com/watch?v=xxxxxxxxxxx | Tiêu đề"></textarea>
 <div class="err" id="aErr"></div>
-<div class="acts"><button type="button" class="pri" id="aSave">Thêm kênh</button><button type="button" id="aClose">Đóng</button></div>
+<div class="acts"><button type="button" class="pri" id="aSave">Thêm kênh</button><button type="button" id="aCancel" hidden>Hủy sửa</button><button type="button" id="aClose">Đóng</button></div>
 <h3>Kênh bạn đã thêm</h3><div id="aList"></div>
 <div class="acts"><button type="button" id="aExp">Xuất ra file</button><button type="button" id="aImp">Nhập từ file</button><button type="button" id="aMig" hidden>Chuyển kênh trong trình duyệt lên cloud</button><input type="file" id="aFile" accept="application/json" hidden></div>
 </form></dialog>
@@ -293,14 +293,24 @@ function renderAdminList(){
   var el=$("aList");
   if(!customList.length){el.innerHTML='<div class="hint">Chưa có kênh nào.</div>';return}
   el.innerHTML="";
-  customList.forEach(function(x,i){var d=document.createElement("div");d.className="cust";var sp=document.createElement("span");sp.textContent=x.name+" ("+(x.plat==="tw"?"Twitch":"YouTube")+")";var b=document.createElement("button");b.type="button";b.className="del";b.textContent="Xóa";b.onclick=function(){if(!confirm("Xóa kênh "+x.name+"?"))return;if(cloud){api("DELETE","/api/channels?name="+encodeURIComponent(x.name)).then(function(l){customList=l;refreshAfterChange()}).catch(function(e){$("aErr").textContent=e.message})}else{customList.splice(i,1);saveCustom(customList);refreshAfterChange()}};d.appendChild(sp);d.appendChild(b);el.appendChild(d)});
+  customList.forEach(function(x,i){var d=document.createElement("div");d.className="cust";var sp=document.createElement("span");sp.textContent=x.name+" ("+(x.plat==="tw"?"Twitch":"YouTube")+")";var b=document.createElement("button");b.type="button";b.className="del";b.textContent="Xóa";b.onclick=function(){if(!confirm("Xóa kênh "+x.name+"?"))return;if(cloud){api("DELETE","/api/channels?name="+encodeURIComponent(x.name)).then(function(l){customList=l;refreshAfterChange()}).catch(function(e){$("aErr").textContent=e.message})}else{customList.splice(i,1);saveCustom(customList);refreshAfterChange()}};var e=document.createElement("button");e.type="button";e.className="del";e.textContent="Sửa";e.style.marginRight="6px";e.onclick=function(){startEdit(i)};var g=document.createElement("span");g.appendChild(e);g.appendChild(b);d.appendChild(sp);d.appendChild(g);el.appendChild(d)});
 }
+var editing=null;
+function resetForm(){editing=null;["aName","aCh","aTags","aDesc","aVids"].forEach(function(i){$(i).value=""});$("aSave").textContent="Thêm kênh";$("aCancel").hidden=true}
+function startEdit(i){
+  var x=customList[i];editing=i;
+  $("aName").value=x.name;$("aLane").value=x.lane;$("aPlat").value=x.plat;$("aCh").value=x.ch||"";$("aTags").value=(x.tags||[]).join(", ");$("aDesc").value=x.desc||"";
+  $("aVids").value=(x.vids||[]).map(function(v){return (x.plat==="tw"?"https://www.twitch.tv/videos/"+v.id:"https://youtu.be/"+v.id)+(v.t?" | "+v.t:"")}).join("\n");
+  $("aSave").textContent="Lưu thay đổi";$("aCancel").hidden=false;$("aErr").textContent="";$("adm").scrollTop=0;
+}
+$("aCancel").onclick=resetForm;
 $("admOpen").onclick=function(){$("aErr").textContent="";updateMode();renderAdminList();$("adm").showModal()};
-$("aClose").onclick=function(){$("adm").close()};
+$("aClose").onclick=function(){resetForm();$("adm").close()};
 $("aSave").onclick=function(){
   var plat=$("aPlat").value,name=$("aName").value.trim(),err=$("aErr");err.textContent="";
   if(!name){err.textContent="Cần nhập tên hiển thị.";return}
-  if(CH.some(function(c){return c.name.toLowerCase()===name.toLowerCase()})){err.textContent="Đã có kênh trùng tên này.";return}
+  var selfName=editing!==null?customList[editing].name:null;
+  if(CH.some(function(c){return c.name.toLowerCase()===name.toLowerCase()&&c.name!==selfName})){err.textContent="Đã có kênh trùng tên này.";return}
   var ch=parseCh(plat,$("aCh").value);
   if(ch===null){err.textContent=plat==="tw"?"Tên kênh Twitch không hợp lệ.":"Cần link dạng youtube.com/channel/UC... hoặc mã UC... (để trống nếu chỉ thêm video).";return}
   var vids=[],bad=[];
@@ -309,7 +319,8 @@ $("aSave").onclick=function(){
   if(!ch&&!vids.length){err.textContent="Cần ít nhất một kênh hoặc một video.";return}
   var tags=$("aTags").value.split(",").map(function(t){return t.trim()}).filter(Boolean);
   var item={name:name,lane:$("aLane").value,plat:plat,ch:ch,tags:tags,desc:$("aDesc").value.trim(),vids:vids};
-  var done=function(){["aName","aCh","aTags","aDesc","aVids"].forEach(function(i){$(i).value=""});refreshAfterChange(name);$("adm").close()};
+  var done=function(){resetForm();refreshAfterChange(name);$("adm").close()};
+  if(editing!==null){var oi=editing;if(cloud){api("PUT","/api/channels?name="+encodeURIComponent(selfName),item).then(function(l){customList=l;done()}).catch(function(e){err.textContent=e.message})}else{var prev=customList[oi];customList[oi]=item;if(!saveCustom(customList)){customList[oi]=prev;err.textContent="Trình duyệt không cho lưu.";return}done()}return}
   if(cloud){api("POST","/api/channels",item).then(function(l){customList=l;done()}).catch(function(e){err.textContent=e.message});return}
   customList.push(item);
   if(!saveCustom(customList)){customList.pop();err.textContent="Trình duyệt không cho lưu (chế độ riêng tư?).";return}
