@@ -452,15 +452,15 @@ $("aMig").onclick=function(){var loc=loadCustom();api("POST","/api/channels",loc
 function decorate(c){
   if(!c._v0){c._v0=c.vids;c._t0=c.live&&c.live.t}
   var lg=twLogin(c),yc=ytChan(c);
-  if(lg&&FRESH_TW){var l=FRESH_TW.vods[lg];if(l&&l.length){c.twv=l;c.vids=l.map(function(v){return {t:v.t,d:fmtDur(v.d)+" · "+fmtDate(v.s),src:twV(v.id)}})}
-    c.liveNow=FRESH_TW.live[lg]||null;
+  if(lg&&FRESH_TW){var l=FRESH_TW.vods[lg];if(l&&l.length){c.twv=l;c.vids=l.map(function(v){return {t:v.t,d:(v.d?fmtDur(v.d):"")+(v.s?(v.d?" · ":"")+fmtDate(v.s):""),src:twV(v.id)}})}
+    c.liveNow=(FRESH_TW.live||{})[lg]||null;
     if(c.live)c.live.t=c.liveNow?"Đang live: "+c.liveNow.t:c._t0;if(c.live)c.live.d=c.liveNow?c.liveNow.v+" người xem":""}
   if(yc&&FRESH_YT){var y=FRESH_YT.vods[yc];if(y&&y.length){c.ytLast=y[0].s;c.vids=y.map(function(v){return {t:v.t,d:fmtDate(v.s),src:yt(v.id)}})}}
 }
 function applyFresh(reselect){CH.forEach(decorate);renderLanes();renderChips();if(reselect&&!userActed&&CH[curIdx])select(curIdx);else mark()}
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#chips .chip,#lists .item,#lanes .chip"))userActed=true},true);
 function loadFresh(first){
-  var pTw=fetch("/api/twitch").then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  var pTw=fetch("/api/twitch").then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){return j||fetch("/data/twitch.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})});
   var pYt=first?fetch("/api/youtube").then(function(r){return r.ok?r.json():null}).catch(function(){return null}):Promise.resolve(FRESH_YT);
   Promise.all([pTw,pYt]).then(function(a){if(a[0]&&a[0].vods)FRESH_TW=a[0];if(a[1]&&a[1].vods)FRESH_YT=a[1];if(FRESH_TW||FRESH_YT)applyFresh(first)});
 }
