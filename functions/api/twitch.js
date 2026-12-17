@@ -4,7 +4,7 @@
 // Cần secrets: TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET.
 
 // Kênh Twitch có sẵn trong index.html. Kênh bạn tự thêm (lưu trên cloud) được thêm tự động.
-const BUILTIN = ["alicopter", "antilipsi", "clap_clap_city", "eisukelol", "jayden", "kevduz", "meowdekaiser_", "mordeontop", "muckfordekaiser", "rabblelol", "snkarma", "solarbacca", "themissingward", "xthexneax", "zedking"];
+const BUILTIN = ["alicopter", "antilipsi", "clap_clap_city", "eisukelol", "jayden", "kevduz", "meowdekaiser_", "mordeontop", "muckfordekaiser", "rabblelol", "snkarma", "solarbacca", "themissingward", "xthexneax", "zedking", "nattynattlol", "agurin", "thebausffs", "lol_nemesis", "azzapp"];
 const LIVE_TTL = 240;       // giây
 const VOD_TTL = 6 * 3600;   // giây
 const CACHE_KEY = "tw_cache_v1";
