@@ -43,10 +43,27 @@ h3{font-size:14px;color:var(--mut);margin:20px 0 8px;font-weight:600;text-transf
 .item .du{flex:none;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
 .note{color:var(--mut);font-size:12.5px;margin-top:10px}
 .warn{background:#3a2a10;border:1px solid #6b4a14;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px}
+
+.adminbtn{margin-left:auto;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--mut);font-size:13px;white-space:nowrap}
+.adminbtn:hover{color:var(--tx);border-color:var(--acc)}
+dialog#adm{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(560px,94vw);max-height:90vh;overflow:auto}
+dialog#adm::backdrop{background:rgba(0,0,0,.65)}
+#adm h2{font-size:17px;margin-bottom:10px}
+#adm h3{font-size:14px;margin:16px 0 6px;color:var(--mut)}
+#adm label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+#adm input,#adm select,#adm textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+#adm textarea{min-height:90px;resize:vertical}
+#adm .row{display:flex;gap:8px}#adm .row>div{flex:1}
+#adm .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#adm .acts button,#adm .del{padding:8px 14px;border-radius:8px;border:1px solid var(--line)}
+#adm .acts .pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+#adm .err{color:#ff7b7b;font-size:13px;margin-top:8px;min-height:18px}
+#adm .cust{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+#adm .hint{font-size:12px;color:var(--mut);margin-top:3px}
 </style>
 </head>
 <body>
-<header><div class="bar"><div class="logo">SÓNG LIVE</div><div class="chips" id="lanes"></div><div class="chips" id="chips" role="tablist"></div></div></header>
+<header><div class="bar"><div class="logo">SÓNG LIVE</div><div class="chips" id="lanes"></div><div class="chips" id="chips" role="tablist"></div><button class="adminbtn" id="admOpen" type="button">+ Quản trị</button></div></header>
 <main>
 <div class="warn" id="warn" hidden>Mở bằng file thì Twitch sẽ không chạy. Hãy mở qua địa chỉ https (Cloudflare Pages) hoặc localhost.</div>
 <div class="stage" id="stage"></div>
@@ -55,6 +72,21 @@ h3{font-size:14px;color:var(--mut);margin:20px 0 8px;font-weight:600;text-transf
 <div class="info"><div class="tags" id="tags"></div><p id="desc"></p><div class="row" id="links"></div></div>
 <div id="lists"></div>
 </main>
+<dialog id="adm"><form method="dialog" id="admForm" onsubmit="return false">
+<h2>Quản trị kênh</h2>
+<div class="row"><div><label for="aName">Tên hiển thị</label><input id="aName" required></div>
+<div><label for="aLane">Đường chơi</label><select id="aLane"><option value="top">Đường trên</option><option value="jungle">Đi rừng</option><option value="mid">Đường giữa</option><option value="adc">Xạ thủ</option><option value="support">Hỗ trợ</option><option value="other">Chưa rõ đường</option></select></div></div>
+<div class="row"><div><label for="aPlat">Nền tảng</label><select id="aPlat"><option value="tw">Twitch</option><option value="yt">YouTube</option></select></div>
+<div><label for="aCh">Kênh</label><input id="aCh" placeholder="link kênh hoặc tên kênh Twitch"></div></div>
+<div class="hint">Twitch: dán link twitch.tv/tên hoặc chỉ tên. YouTube: dán link dạng youtube.com/channel/UC... (link @tên không dùng được để nhúng live, nhưng vẫn dùng được cho danh sách phát lại).</div>
+<label for="aTags">Nhãn (cách nhau bằng dấu phẩy)</label><input id="aTags" placeholder="Tiếng Việt, Yasuo, Thách Đấu">
+<label for="aDesc">Mô tả</label><textarea id="aDesc" style="min-height:60px"></textarea>
+<label for="aVids">Phát lại (mỗi dòng một video: link hoặc mã, có thể thêm " | tiêu đề")</label><textarea id="aVids" placeholder="https://www.twitch.tv/videos/123456789 | Leo rank&#10;https://www.youtube.com/watch?v=xxxxxxxxxxx | Tiêu đề"></textarea>
+<div class="err" id="aErr"></div>
+<div class="acts"><button type="button" class="pri" id="aSave">Thêm kênh</button><button type="button" id="aClose">Đóng</button></div>
+<h3>Kênh bạn đã thêm (lưu trên trình duyệt này)</h3><div id="aList"></div>
+<div class="acts"><button type="button" id="aExp">Xuất ra file</button><button type="button" id="aImp">Nhập từ file</button><input type="file" id="aFile" accept="application/json" hidden></div>
+</form></dialog>
 <script>
 var host=location.hostname;
 if(!host)document.getElementById("warn").hidden=false;
@@ -207,6 +239,68 @@ function select(i){
   else{curItem=null;$("stage").innerHTML='<div class="noembed"><strong>'+esc(c.ext)+' không cho nhúng video</strong><a class="btn" style="margin-top:6px" href="'+c.links[0][1]+'" target="_blank" rel="noopener">'+esc(c.links[0][0])+'</a></div>';$("now").textContent=c.name;$("meta").textContent="Mở ngoài"}
   if(c.ext&&c.vids.length===0){}
 }
+
+/* ===== Quản trị: kênh tự thêm, lưu trong localStorage của trình duyệt ===== */
+var KEY="songlive_custom_v1";
+function loadCustom(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
+function saveCustom(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+function buildCustom(x){
+  var tw=x.plat==="tw";
+  var c={name:x.name,lane:x.lane,custom:true,why:"Kênh do bạn thêm.",tags:x.tags&&x.tags.length?x.tags:[tw?"Twitch":"YouTube"],desc:x.desc||"Kênh do bạn thêm.",vids:[],links:[]};
+  if(x.ch){c.live={t:"Live (khi kênh đang phát)",src:tw?twL(x.ch):ytLive(x.ch)};
+    c.links.push(tw?["Kênh Twitch","https://www.twitch.tv/"+x.ch]:["Kênh YouTube","https://www.youtube.com/channel/"+x.ch])}
+  (x.vids||[]).forEach(function(v){c.vids.push({t:v.t||"Video",d:"",src:tw?twV(v.id):yt(v.id)})});
+  if(!c.links.length)c.links.push(["Trang chủ","#"]);
+  return c;
+}
+function parseCh(plat,raw){
+  raw=(raw||"").trim();if(!raw)return "";
+  if(plat==="tw"){var m=raw.match(/twitch\.tv\/([A-Za-z0-9_]+)/);var v=m?m[1]:raw;return /^[A-Za-z0-9_]{2,25}$/.test(v)?v.toLowerCase():null}
+  var m2=raw.match(/(UC[A-Za-z0-9_-]{22})/);return m2?m2[1]:null;
+}
+function parseVid(plat,line){
+  var parts=line.split("|"),ref=parts[0].trim(),t=(parts.slice(1).join("|")||"").trim(),id=null;
+  if(plat==="tw"){var m=ref.match(/videos\/(\d+)/)||ref.match(/^v?(\d{6,})$/);id=m?m[1]:null}
+  else{var m1=ref.match(/[?&]v=([A-Za-z0-9_-]{11})/)||ref.match(/youtu\.be\/([A-Za-z0-9_-]{11})/)||ref.match(/\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})/)||ref.match(/^([A-Za-z0-9_-]{11})$/);id=m1?m1[1]:null}
+  return id?{id:id,t:t}:null;
+}
+var customList=loadCustom();
+var baseCount=CH.length;
+CH=CH.concat(customList.map(buildCustom));
+function refreshAfterChange(selectName){
+  CH=CH.slice(0,baseCount).concat(customList.map(buildCustom));
+  renderLanes();renderChips();
+  var i=-1;for(var k=0;k<CH.length;k++)if(CH[k].name===selectName)i=k;
+  if(i>=0){laneNow="all";renderLanes();renderChips();select(i)}else if(CH.length)select(Math.min(curIdx,CH.length-1));
+  renderAdminList();
+}
+function renderAdminList(){
+  var el=$("aList");
+  if(!customList.length){el.innerHTML='<div class="hint">Chưa có kênh nào.</div>';return}
+  el.innerHTML="";
+  customList.forEach(function(x,i){var d=document.createElement("div");d.className="cust";var sp=document.createElement("span");sp.textContent=x.name+" ("+(x.plat==="tw"?"Twitch":"YouTube")+")";var b=document.createElement("button");b.type="button";b.className="del";b.textContent="Xóa";b.onclick=function(){if(!confirm("Xóa kênh "+x.name+"?"))return;customList.splice(i,1);saveCustom(customList);refreshAfterChange()};d.appendChild(sp);d.appendChild(b);el.appendChild(d)});
+}
+$("admOpen").onclick=function(){$("aErr").textContent="";renderAdminList();$("adm").showModal()};
+$("aClose").onclick=function(){$("adm").close()};
+$("aSave").onclick=function(){
+  var plat=$("aPlat").value,name=$("aName").value.trim(),err=$("aErr");err.textContent="";
+  if(!name){err.textContent="Cần nhập tên hiển thị.";return}
+  if(CH.some(function(c){return c.name.toLowerCase()===name.toLowerCase()})){err.textContent="Đã có kênh trùng tên này.";return}
+  var ch=parseCh(plat,$("aCh").value);
+  if(ch===null){err.textContent=plat==="tw"?"Tên kênh Twitch không hợp lệ.":"Cần link dạng youtube.com/channel/UC... hoặc mã UC... (để trống nếu chỉ thêm video).";return}
+  var vids=[],bad=[];
+  $("aVids").value.split("\n").forEach(function(l){l=l.trim();if(!l)return;var v=parseVid(plat,l);if(v)vids.push(v);else bad.push(l)});
+  if(bad.length){err.textContent="Không đọc được dòng: "+bad[0].slice(0,60);return}
+  if(!ch&&!vids.length){err.textContent="Cần ít nhất một kênh hoặc một video.";return}
+  var tags=$("aTags").value.split(",").map(function(t){return t.trim()}).filter(Boolean);
+  customList.push({name:name,lane:$("aLane").value,plat:plat,ch:ch,tags:tags,desc:$("aDesc").value.trim(),vids:vids});
+  if(!saveCustom(customList)){customList.pop();err.textContent="Trình duyệt không cho lưu (chế độ riêng tư?).";return}
+  ["aName","aCh","aTags","aDesc","aVids"].forEach(function(i){$(i).value=""});
+  refreshAfterChange(name);$("adm").close();
+};
+$("aExp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(customList,null,1)],{type:"application/json"}));a.download="song-live-kenh.json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
+$("aImp").onclick=function(){$("aFile").click()};
+$("aFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;a.forEach(function(x){if(x&&x.name&&x.lane&&(x.plat==="tw"||x.plat==="yt")&&!customList.some(function(y){return y.name===x.name})&&!CH.some(function(c){return c.name===x.name}))customList.push({name:String(x.name),lane:String(x.lane),plat:x.plat,ch:x.ch||"",tags:x.tags||[],desc:x.desc||"",vids:(x.vids||[]).filter(function(v){return v&&v.id})})});saveCustom(customList);refreshAfterChange()}catch(e){$("aErr").textContent="File không hợp lệ."}};r.readAsText(f);this.value=""};
 renderLanes();renderChips();select(0);
 </script>
 </body>
