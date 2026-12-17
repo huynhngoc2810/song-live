@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sóng Live - Streamer Liên Minh</title>
+<style>
+:root{--bg:#0e0e11;--panel:#17171c;--line:#2a2a33;--tx:#f2f2f5;--mut:#9a9aa8;--acc:#ffb020}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:5;background:rgba(14,14,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:12px 16px 0}
+.logo{font-weight:800;color:var(--acc);letter-spacing:.3px;margin-bottom:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:13px;white-space:nowrap}
+.chip[aria-selected="true"]{background:var(--acc);color:#111;border-color:var(--acc)}
+main{max-width:980px;margin:0 auto;padding:16px}
+.stage{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line);position:relative}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.noembed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:var(--mut)}
+.noembed strong{color:var(--tx);font-size:17px}
+.now{margin:12px 0 4px;font-weight:700;font-size:16px}
+.meta{color:var(--mut);font-size:13px}
+.info{margin:16px 0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.info p{color:var(--mut);margin:6px 0 10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:12px;padding:2px 9px;border-radius:999px;background:#23232b;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{padding:9px 16px;border-radius:999px;background:var(--acc);color:#111;font-weight:700;font-size:14px}
+.btn.sec{background:#23232b;color:var(--tx);font-weight:600}
+h3{font-size:14px;color:var(--mut);margin:20px 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.list{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.item[aria-current="true"]{border-color:var(--acc)}
+.item .ic{flex:none;width:30px;height:30px;border-radius:50%;background:#23232b;display:grid;place-items:center;font-size:11px}
+.item[aria-current="true"] .ic{background:var(--acc);color:#111}
+.item .tt{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.item .du{flex:none;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:12.5px;margin-top:10px}
+.warn{background:#3a2a10;border:1px solid #6b4a14;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo">SÓNG LIVE</div><div class="chips" id="chips" role="tablist"></div></div></header>
+<main>
+<div class="warn" id="warn" hidden>Mở bằng file thì Twitch sẽ không chạy. Hãy mở qua địa chỉ https (Cloudflare Pages) hoặc localhost.</div>
+<div class="stage" id="stage"></div>
+<div class="now" id="now"></div>
+<div class="meta" id="meta"></div>
+<div class="info"><div class="tags" id="tags"></div><p id="desc"></p><div class="row" id="links"></div></div>
+<div id="lists"></div>
+</main>
+<script>
+var host=location.hostname;
+if(!host)document.getElementById("warn").hidden=false;
+function yt(id){return "https://www.youtube.com/embed/"+id+"?rel=0&modestbranding=1&playsinline=1"}
+function ytLive(ch){return "https://www.youtube.com/embed/live_stream?channel="+ch+"&rel=0&playsinline=1"}
+function twV(id){return "https://player.twitch.tv/?video=v"+id+"&parent="+host+"&autoplay=false&muted=false"}
+function twL(ch){return "https://player.twitch.tv/?channel="+ch+"&parent="+host+"&autoplay=false&muted=false"}
+function bili(b){return "https://player.bilibili.com/player.html?bvid="+b+"&autoplay=0&high_quality=1"}
+var GA="UC2meuw0KeROP9cEIaKV1F2g";
+var CH=[
+ {name:"GATus",lang:"Việt",tags:["Tiếng Việt","Đường trên","YouTube"],
+  desc:"Streamer Liên Minh người Việt, đường trên. Lịch live ghi trên kênh: hằng ngày 21h đến 3h (giờ Việt Nam). Mục Live chỉ có hình khi kênh đang phát.",
+  live:{t:"Live (khi kênh đang phát)",src:ytLive(GA)},
+  vids:[["kDqAY4kqoqw","Thử thách copy tướng: Rank 1 Aatrox Sett xếp hạng kèo trên dưới","5:40:26"],["f0Te8nD8uSY","Thử thách copy tướng: Tại hạ GATus xin lĩnh giáo công pháp của chư vị Lục Bảo","3:52:34"],["ZEi8VsCfpyo","Thử thách copy tướng: Giải cứu VinhHo","4:32:27"],["SKIwEzAJVNw","Thử thách copy tướng: Giải cứu VinhHo","5:30:04"],["8e7okEY3t5k","Restream hôm sau......","3:53:43"],["bVyXjt9XI1g","Nay có hứng cho anh em xem Sett Thách Đấu","6:02:40"],["PBizAn0tsi4","Thử thách copy tướng: Giải cứu VinhHo","6:14:07"],["8K6rEa9G_LI","Sỏi thận đại vương Phung Sát Lực","5:52:24"],["LRMEDnOx4Ms","Sỏi thận đại vương Phung Sát Lực","6:03:12"],["DQ_mgCxG094","Sỏi thận đại vương","5:17:05"]].map(function(v){return {t:v[1],d:v[2],src:yt(v[0])}}),
+  links:[["Kênh YouTube","https://www.youtube.com/@quydagatus"],["Tất cả buổi live","https://www.youtube.com/@quydagatus/streams"]]},
+ {name:"Meowdekaiser_",lang:"Anh",tags:["Tiếng Anh","Mordekaiser","Twitch"],
+  desc:"Tự giới thiệu là Mordekaiser OTP, từng lên Đại Cao Thủ. Bản phát lại là cả buổi stream dài vài giờ.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("meowdekaiser_")},
+  vids:[["2960442502","Soloqueue, bắt đầu 713 LP","7:21:51"],["2959625728","Soloqueue, bắt đầu 607 LP","11:44:33"],["2958635397","Soloqueue, hồi phục sau vụ mất 630 LP","6:47:37"],["2958575597","Soloqueue, hồi phục sau vụ mất 630 LP","1:29:00"],["2955100414","Soloqueue rồi thử PBE","3:50:35"],["2953913168","Leo lại LP, bắt đầu 220 LP","8:53:59"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
+  links:[["Kênh Twitch","https://www.twitch.tv/meowdekaiser_"],["Tất cả phát lại","https://www.twitch.tv/meowdekaiser_/videos?filter=archives&sort=time"]]},
+ {name:"Solarbacca",lang:"Anh",tags:["Tiếng Anh","Gangplank","Twitch"],
+  desc:"Streamer Mỹ, chuyên Gangplank, hay leo hạng ở server Hàn.",
+  live:{t:"Live (khi kênh đang phát)",src:twL("solarbacca")},
+  vids:[["2958956198","Giải Sajam Slam, góc nhìn hạng nhất","4:09:20"],["2958694955","Leo top 10 trước giờ Sajam Slam","4:25:00"],["2955713362","Gangplank cinema, thùng nổ","5:19:10"],["2955057158","Leo rank 1 và coaching","3:13:40"],["2955004390","Family Feud cùng các streamer","1:07:50"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
+  links:[["Kênh Twitch","https://www.twitch.tv/solarbacca"],["Tất cả phát lại","https://www.twitch.tv/solarbacca/videos?filter=archives&sort=time"]]},
+ {name:"柔风亚索",lang:"Trung",tags:["Tiếng Trung","Douyin","Bilibili"],
+  desc:"One-trick Yasuo, từng đạt 2.649 điểm hạng 2 server Hàn. Live trên Douyin, Douyin không cho nhúng nên chỉ mở được ở trang gốc. Phát lại bên dưới là video anh ấy đăng trên Bilibili, và Bilibili cho nhúng chính thức.",
+  vids:[{t:"Yasuo vs Mordekaiser",d:"7:59",src:bili("BV1xw7e6DEG4")}],
+  ext:"Douyin",
+  links:[["Phòng live Douyin","https://www.douyin.com/user/MS4wLjABAAAAGXw2qgdYwkBy0_oCxWbgfDMgQMqWQnd11Ou0KtgkG6Q"],["Thêm video trên Bilibili","https://search.bilibili.com/all?keyword=%E6%9F%94%E9%A3%8E%E4%BA%9A%E7%B4%A2"]]},
+ {name:"小超梦ovo",lang:"Trung",tags:["Tiếng Trung","Huya"],
+  desc:"Streamer Huya, đánh nhiều Mordekaiser và các tướng đường trên. Giờ live theo thông báo trong phòng: 9h đến 14h giờ Việt Nam. Huya không cho nhúng, nên bản phát lại xem ở mục Video của phòng.",
+  vids:[],ext:"Huya",
+  links:[["Phòng live Huya","https://www.huya.com/257085"]]},
+ {name:"阿甘爱跑步",lang:"Trung",tags:["Tiếng Trung","Douyin","Rengar"],
+  desc:"Hạng 1 Thách Đấu Hàn lúc kiểm tra, main Rengar. Live trên Douyin. Douyin không có danh sách phát lại công khai để nhúng, nên chỉ có nút mở trang gốc và xem trận qua OP.GG.",
+  vids:[],ext:"Douyin",
+  links:[["Tìm trên Douyin","https://www.douyin.com/search/%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5"],["Xem trận trên OP.GG","https://op.gg/lol/summoners/kr/%E6%8A%96%E9%9F%B3%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5-xtz%E5%B0%8F%E5%BC%9F"]]}
+];
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var cur=0,curItem=null;
+CH.forEach(function(c,i){var b=document.createElement("button");b.className="chip";b.setAttribute("role","tab");b.textContent=c.name;b.onclick=function(){select(i)};$("chips").appendChild(b)});
+function play(item,title,ch){
+  curItem=item;
+  $("stage").innerHTML='<iframe src="'+item.src+'" title="'+esc(title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+  $("now").textContent=title;
+  $("meta").textContent=ch.name+(item.d?" · "+item.d:"");
+  document.querySelectorAll(".item").forEach(function(e){e.setAttribute("aria-current",String(e.dataset.src===item.src))});
+}
+function select(i){
+  cur=i;var c=CH[i];
+  document.querySelectorAll(".chip").forEach(function(e,k){e.setAttribute("aria-selected",String(k===i))});
+  $("tags").innerHTML=c.tags.map(function(t){return "<span>"+esc(t)+"</span>"}).join("");
+  $("desc").textContent=c.desc;
+  $("links").innerHTML=c.links.map(function(l,k){return '<a class="btn'+(k?" sec":"")+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join("");
+  var items=[];if(c.live)items.push(c.live);items=items.concat(c.vids);
+  var h="";
+  if(items.length){h+="<h3>Phát lại và live</h3><div class='list'>"+items.map(function(it,k){return '<button class="item" data-src="'+esc(it.src)+'" data-k="'+k+'"><span class="ic">'+(it===c.live?"LIVE":"▶")+'</span><span class="tt">'+esc(it.t)+'</span><span class="du">'+esc(it.d||"")+'</span></button>'}).join("")+"</div>";
+    h+='<p class="note">Bấm vào khung video để phát. Tiếng bật sẵn, nếu chưa nghe thấy hãy kiểm tra nút loa trong khung phát.</p>'}
+  $("lists").innerHTML=h;
+  $("lists").onclick=function(e){var b=e.target.closest(".item");if(b)play(items[+b.dataset.k],items[+b.dataset.k].t,c)};
+  if(items.length){var first=c.vids.length?c.vids[0]:items[0];play(first,first.t,c)}
+  else{curItem=null;$("stage").innerHTML='<div class="noembed"><strong>'+esc(c.ext)+' không cho nhúng video</strong><a class="btn" style="margin-top:6px" href="'+c.links[0][1]+'" target="_blank" rel="noopener">'+esc(c.links[0][0])+'</a></div>';$("now").textContent=c.name;$("meta").textContent="Mở ngoài"}
+  if(c.ext&&c.vids.length===0){}
+}
+select(0);
+</script>
+</body>
+</html>
