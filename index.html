@@ -20,6 +20,9 @@ header{position:sticky;top:0;z-index:5;background:rgba(14,14,17,.92);backdrop-fi
 .chip .pf{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:#777}
 .pf.yt{background:#ff3b3b}.pf.tw{background:#a970ff}.pf.bili{background:#00a1d6}
 .empty{color:var(--mut);font-size:13px;padding:6px 0 12px}
+.lvb{margin-left:7px;font-size:10px;font-weight:800;letter-spacing:.4px;padding:1px 5px;border-radius:4px;background:#e5252a;color:#fff;vertical-align:1px}
+.chip.lane.lv{color:#ff6b6b;border-color:#5a2020}
+.livetx{color:#ff6b6b;font-weight:600}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:7px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:13px;white-space:nowrap}
@@ -227,29 +230,52 @@ var SCHED={"meowdekaiser_":{"lo":23,"hi":6,"dur":5.4,"d14":7,"n":10,"last":17974
 var SCHED_TXT={"GATus":"Hằng ngày khoảng 21h đến 3h sáng (theo lịch ghi trên ảnh bìa kênh)."};
 function part(h){return h<11?"sáng":h<13?"trưa":h<18?"chiều":"tối"}
 function ago(t){var m=Math.round((Date.now()/1000-t)/60);if(m<60)return m+" phút trước";var h=Math.round(m/60);if(h<48)return h+" giờ trước";return Math.round(h/24)+" ngày trước"}
+var FRESH_TW=null,FRESH_YT=null,LIVE={},userActed=false;
+function fmtDate(t){return new Date(t*1000).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}
+function fmtDur(x){x=Math.round(x);var h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;return h+":"+(m<10?"0":"")+m+":"+(q<10?"0":"")+q}
+function twLogin(c){var m=c.live&&/player\.twitch\.tv\/\?channel=([^&]+)/.exec(c.live.src);return m?m[1].toLowerCase():null}
+function ytChan(c){var m=c.live&&/live_stream\?channel=(UC[\w-]{22})/.exec(c.live.src);return m?m[1]:null}
+function calcSched(list){
+  var now=Date.now()/1000,st=list.map(function(v){return v.s}).filter(Boolean);if(!st.length)return null;
+  var hs=st.map(function(t){var d=new Date((t+25200)*1000);return d.getUTCHours()+d.getUTCMinutes()/60});
+  var sx=0,cx=0;hs.forEach(function(h){var a=h/24*2*Math.PI;sx+=Math.sin(a);cx+=Math.cos(a)});
+  var mh=((Math.atan2(sx,cx)/(2*Math.PI)*24)%24+24)%24;
+  var dv=hs.map(function(h){return ((h-mh+36)%24)-12}).sort(function(a,b){return a-b});
+  var lo=Math.round((mh+dv[Math.floor(dv.length/4)]+24)%24)%24,hi=Math.round((mh+dv[Math.floor(3*dv.length/4)]+24)%24)%24;
+  var ds=list.map(function(v){return v.d}).filter(Boolean).sort(function(a,b){return a-b});
+  var days={};st.forEach(function(t){if(now-t<=14*86400)days[new Date((t+25200)*1000).toISOString().slice(0,10)]=1});
+  return {lo:lo,hi:hi,dur:ds.length?Math.round(ds[Math.floor(ds.length/2)]/360)/10:null,d14:Object.keys(days).length,last:Math.max.apply(null,st)};
+}
 function schedOf(c){
+  var yc=ytChan(c);
+  if(c.ytLast){var old=Date.now()/1000-c.ytLast>60*86400;
+    return {txt:(SCHED_TXT[c.name]?SCHED_TXT[c.name]+" ":"")+"Video hoặc buổi live mới nhất đăng lúc "+fmtDate(c.ytLast)+" ("+ago(c.ytLast)+")."+(old?" Kênh có vẻ đã ngừng đăng.":""),note:"Tự cập nhật từ YouTube."}}
   if(SCHED_TXT[c.name])return {txt:SCHED_TXT[c.name]};
-  var m=c.live&&/[?&]channel=([^&]+)/.exec(c.live.src);if(!m||!/twitch/.test(c.live.src))return {txt:"Chưa lấy được giờ phát cho kênh này (chỉ có số liệu cho kênh Twitch)."};
-  var x=SCHED[m[1].toLowerCase()];if(!x)return {txt:"Chưa đủ dữ liệu: Twitch không giữ video phát lại gần đây của kênh này."};
+  var lg=twLogin(c);if(!lg)return {txt:"Chưa lấy được giờ phát cho kênh này."};
+  var fresh=c.twv&&c.twv.length,x=fresh?calcSched(c.twv):SCHED[lg];
+  if(!x)return {txt:"Chưa đủ dữ liệu: Twitch không giữ video phát lại gần đây của kênh này."};
   var w=x.lo===x.hi?"khoảng "+x.lo+"h "+part(x.lo):(part(x.lo)===part(x.hi)?"từ "+x.lo+"h đến "+x.hi+"h "+part(x.hi):"từ "+x.lo+"h "+part(x.lo)+" đến "+x.hi+"h "+part(x.hi));
-  var d=new Date(x.last*1000);var ds=d.toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
-  return {txt:"Thường bắt đầu "+w+" (giờ Việt Nam), mỗi buổi khoảng "+String(x.dur).replace(".",",")+" tiếng, phát "+x.d14+" ngày trong 14 ngày qua.",last:"Buổi gần nhất bắt đầu "+ds+" ("+ago(x.last)+")."};
+  return {txt:"Thường bắt đầu "+w+" (giờ Việt Nam)"+(x.dur?", mỗi buổi khoảng "+String(x.dur).replace(".",",")+" tiếng":"")+", phát "+x.d14+" ngày trong 14 ngày qua.",last:"Buổi gần nhất bắt đầu "+fmtDate(x.last)+" ("+ago(x.last)+").",
+    note:fresh?"Tự tính từ các buổi gần nhất trên Twitch, cập nhật vài tiếng một lần.":"Tính từ các buổi gần nhất trên Twitch, số liệu ngày "+SCHED_AT+"."};
 }
 var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"]];
 var laneNow="all",curIdx=0,query="";
+function inLane(c,l){return l==="all"||(l==="live"?!!c.liveNow:c.lane===l)}
 function norm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d")}
 function platOf(c){var s=(c.live&&c.live.src)||(c.vids[0]&&c.vids[0].src)||"";if(/youtube/.test(s))return ["yt","YouTube"];if(/twitch/.test(s))return ["tw","Twitch"];if(/bilibili/.test(s))return ["bili","Bilibili"];return ["ext",c.ext||"Ngoài"]}
 function matches(c){if(!query)return true;var h=norm([c.name].concat(c.tags||[]).join(" ")+" "+c.desc);return norm(query).split(/\s+/).every(function(w){return h.indexOf(w)>=0})}
 function setHash(k){var c=CH[curIdx];if(!c)return;var h="#c="+encodeURIComponent(c.name)+(k>0?"&v="+k:"");if(location.hash!==h)history.replaceState(null,"",h)}
 function renderLanes(){
   $("lanes").innerHTML="";
-  LANES.forEach(function(l){var n=CH.filter(function(c){return (l[0]==="all"||c.lane===l[0])&&matches(c)}).length;var b=document.createElement("button");b.className="chip lane";b.setAttribute("aria-selected",String(l[0]===laneNow));b.textContent=l[1]+" ("+n+")";b.onclick=function(){laneNow=l[0];renderLanes();renderChips()};$("lanes").appendChild(b)});
+  var nl=CH.filter(function(c){return c.liveNow}).length;if(!nl&&laneNow==="live")laneNow="all";
+  var L=LANES.slice();if(nl)L.splice(1,0,["live","● Đang live"]);
+  L.forEach(function(l){var n=CH.filter(function(c){return inLane(c,l[0])&&matches(c)}).length;var b=document.createElement("button");b.className="chip lane"+(l[0]==="live"?" lv":"");b.setAttribute("aria-selected",String(l[0]===laneNow));b.textContent=l[1]+" ("+n+")";b.onclick=function(){laneNow=l[0];renderLanes();renderChips()};$("lanes").appendChild(b)});
 }
 function renderChips(){
   $("chips").innerHTML="";
-  var list=CH.map(function(c,i){return i}).filter(function(i){return (laneNow==="all"||CH[i].lane===laneNow)&&matches(CH[i])});
+  var list=CH.map(function(c,i){return i}).filter(function(i){return inLane(CH[i],laneNow)&&matches(CH[i])});
   if(!list.length){$("chips").innerHTML='<span class="empty">'+(query?"Không có kênh nào khớp với từ khóa.":"Chưa có kênh nào ở đường này.")+'</span>';return}
-  list.forEach(function(i){var b=document.createElement("button");b.className="chip";b.setAttribute("role","tab");b.dataset.i=i;var pf=platOf(CH[i]);b.title=pf[1];var d=document.createElement("span");d.className="pf "+pf[0];b.appendChild(d);b.appendChild(document.createTextNode(CH[i].name));b.onclick=function(){select(i)};$("chips").appendChild(b)});
+  list.forEach(function(i){var b=document.createElement("button");b.className="chip";b.setAttribute("role","tab");b.dataset.i=i;var pf=platOf(CH[i]);b.title=pf[1];var d=document.createElement("span");d.className="pf "+pf[0];b.appendChild(d);b.appendChild(document.createTextNode(CH[i].name));if(CH[i].liveNow){var lb=document.createElement("span");lb.className="lvb";lb.textContent="LIVE";b.appendChild(lb);b.title+=" · đang live, "+CH[i].liveNow.v+" người xem"}b.onclick=function(){select(i)};$("chips").appendChild(b)});
   if(list.indexOf(curIdx)<0)select(list[0]);else mark();
 }
 function mark(){document.querySelectorAll("#chips .chip").forEach(function(e){e.setAttribute("aria-selected",String(+e.dataset.i===curIdx))})}
@@ -268,17 +294,17 @@ function select(i){
   $("tags").innerHTML=tg.map(function(t){return "<span>"+esc(t)+"</span>"}).join("");
   $("desc").textContent=c.desc+(c.why&&c.why!==c.desc&&c.why!=="Kênh do bạn thêm."?" "+c.why:"");
   var sc=schedOf(c);
-  if(sc){$("sched").hidden=false;$("sched").innerHTML="<b>Giờ phát</b>"+esc(sc.txt)+(sc.last?" "+esc(sc.last):"")+(sc.last?'<div class="sm">Tính từ giờ bắt đầu thật của các buổi gần nhất trên Twitch, cập nhật '+SCHED_AT+'. Lịch có thể thay đổi.</div>':"")}else{$("sched").hidden=true}
+  if(sc){$("sched").hidden=false;$("sched").innerHTML="<b>Giờ phát</b>"+(c.liveNow?'<span class="livetx">Đang live từ '+esc(fmtDate(c.liveNow.s))+", "+c.liveNow.v+" người xem.</span> ":"")+esc(sc.txt)+(sc.last?" "+esc(sc.last):"")+(sc.note?'<div class="sm">'+esc(sc.note)+' Lịch có thể thay đổi.</div>':"")}else{$("sched").hidden=true}
   var links=c.links.slice();var twc=c.live&&/player\.twitch\.tv\/\?channel=([^&]+)/.exec(c.live.src);
   if(twc&&!links.some(function(l){return /\/videos/.test(l[1])}))links.push(["Tất cả video","https://www.twitch.tv/"+twc[1]+"/videos?filter=archives&sort=time"]);
   $("links").innerHTML=links.map(function(l,k){return '<a class="btn'+(k?" sec":"")+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join("");
   var items=[];if(c.live)items.push(c.live);items=items.concat(c.vids);curItems=items;
   var h="";
-  if(items.length){h+="<h3>Phát lại và live ("+c.vids.length+")</h3><div class='list'>"+items.map(function(it,k){return '<button class="item" data-src="'+esc(it.src)+'" data-k="'+k+'"><span class="ic">'+(it===c.live?"LIVE":"▶")+'</span><span class="tt">'+esc(it.t)+'</span><span class="du">'+esc(it.d||"")+'</span></button>'}).join("")+"</div>";
+  if(items.length){h+="<h3>Phát lại và live ("+c.vids.length+")</h3><div class='list'>"+items.map(function(it,k){return '<button class="item" data-src="'+esc(it.src)+'" data-k="'+k+'"><span class="ic">'+(it===c.live?(c.liveNow?'<b style="color:#ff4d4d">●</b>':"LIVE"):"▶")+'</span><span class="tt">'+esc(it.t)+'</span><span class="du">'+esc(it.d||"")+'</span></button>'}).join("")+"</div>";
     h+='<p class="note">Bấm vào khung video để phát. Tiếng bật sẵn, nếu chưa nghe thấy hãy kiểm tra nút loa trong khung phát.'+(twc?' Twitch tự xóa video phát lại sau một thời gian; nếu video báo lỗi, bấm "Tất cả video" để xem bản mới.':'')+'</p>'}
   $("lists").innerHTML=h;
   $("lists").onclick=function(e){var b=e.target.closest(".item");if(b)play(items[+b.dataset.k],items[+b.dataset.k].t,c)};
-  if(items.length){var first=(startV!=null&&items[startV])?items[startV]:(c.vids.length?c.vids[0]:items[0]);startV=null;play(first,first.t,c)}
+  if(items.length){var first=(startV!=null&&items[startV])?items[startV]:(c.liveNow?c.live:(c.vids.length?c.vids[0]:items[0]));startV=null;play(first,first.t,c)}
   else{curItem=null;$("stage").innerHTML='<div class="noembed"><strong>'+esc(c.ext)+' không cho nhúng video</strong><a class="btn" style="margin-top:6px" href="'+c.links[0][1]+'" target="_blank" rel="noopener">'+esc(c.links[0][0])+'</a></div>';$("now").textContent=c.name;$("meta").textContent="Mở ngoài";setHash(0)}
   if(c.ext&&c.vids.length===0){}
 }
@@ -326,7 +352,7 @@ function updateMode(){
 var baseCount=CH.length;
 CH=CH.concat(customList.map(buildCustom));
 function refreshAfterChange(selectName){
-  CH=CH.slice(0,baseCount).concat(customList.map(buildCustom));
+  CH=CH.slice(0,baseCount).concat(customList.map(buildCustom));CH.forEach(decorate);
   renderLanes();renderChips();
   var i=-1;for(var k=0;k<CH.length;k++)if(CH[k].name===selectName)i=k;
   if(i>=0){laneNow="all";renderLanes();renderChips();select(i)}else if(curIdx>=CH.length){if(CH.length)select(0)}else mark();
@@ -373,11 +399,27 @@ $("aExp").onclick=function(){var a=document.createElement("a");a.href=URL.create
 $("aImp").onclick=function(){$("aFile").click()};
 $("aFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;var added=0;a.forEach(function(x){if(x&&x.name&&x.lane&&(x.plat==="tw"||x.plat==="yt")&&!customList.some(function(y){return y.name===x.name})&&!CH.some(function(c){return c.name===x.name}))customList.push({name:String(x.name),lane:String(x.lane),plat:x.plat,ch:x.ch||"",tags:x.tags||[],desc:x.desc||"",vids:(x.vids||[]).filter(function(v){return v&&v.id})});added++});if(cloud){var add=customList.splice(customList.length-added);api("POST","/api/channels",add).then(function(l){customList=l;refreshAfterChange()}).catch(function(e){$("aErr").textContent=e.message})}else{saveCustom(customList);refreshAfterChange()}}catch(e){$("aErr").textContent="File không hợp lệ."}};r.readAsText(f);this.value=""};
 $("aMig").onclick=function(){var loc=loadCustom();api("POST","/api/channels",loc).then(function(l){customList=l;localStorage.removeItem(KEY);refreshAfterChange();updateMode()}).catch(function(e){$("aErr").textContent=e.message})};
+function decorate(c){
+  if(!c._v0){c._v0=c.vids;c._t0=c.live&&c.live.t}
+  var lg=twLogin(c),yc=ytChan(c);
+  if(lg&&FRESH_TW){var l=FRESH_TW.vods[lg];if(l&&l.length){c.twv=l;c.vids=l.map(function(v){return {t:v.t,d:fmtDur(v.d)+" · "+fmtDate(v.s),src:twV(v.id)}})}
+    c.liveNow=FRESH_TW.live[lg]||null;
+    if(c.live)c.live.t=c.liveNow?"Đang live: "+c.liveNow.t:c._t0;if(c.live)c.live.d=c.liveNow?c.liveNow.v+" người xem":""}
+  if(yc&&FRESH_YT){var y=FRESH_YT.vods[yc];if(y&&y.length){c.ytLast=y[0].s;c.vids=y.map(function(v){return {t:v.t,d:fmtDate(v.s),src:yt(v.id)}})}}
+}
+function applyFresh(reselect){CH.forEach(decorate);renderLanes();renderChips();if(reselect&&!userActed&&CH[curIdx])select(curIdx);else mark()}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#chips .chip,#lists .item,#lanes .chip"))userActed=true},true);
+function loadFresh(first){
+  var pTw=fetch("/api/twitch").then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  var pYt=first?fetch("/api/youtube").then(function(r){return r.ok?r.json():null}).catch(function(){return null}):Promise.resolve(FRESH_YT);
+  Promise.all([pTw,pYt]).then(function(a){if(a[0]&&a[0].vods)FRESH_TW=a[0];if(a[1]&&a[1].vods)FRESH_YT=a[1];if(FRESH_TW||FRESH_YT)applyFresh(first)});
+}
+setInterval(function(){if(!document.hidden)loadFresh(false)},240000);
 $("q").oninput=function(){query=this.value.trim();renderLanes();renderChips()};
 var initHash=location.hash;
 function fromHash(h){h=h||location.hash;var m=/[#&]c=([^&]+)/.exec(h);if(!m)return -1;var n=decodeURIComponent(m[1]);var v=/[#&]v=(\d+)/.exec(h);for(var i=0;i<CH.length;i++)if(CH[i].name===n){startV=v?+v[1]:null;return i}return -1}
 (function(){var h=$("hdr");var f=function(){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};f();if(window.ResizeObserver)new ResizeObserver(f).observe(h);else window.addEventListener("resize",f)})();
-renderLanes();renderChips();var hi=fromHash();select(hi>=0?hi:0);
+renderLanes();renderChips();var hi=fromHash();select(hi>=0?hi:0);loadFresh(true);
 fetch("/api/channels",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){if(!Array.isArray(l))throw 0;cloud=true;customList=l;refreshAfterChange();updateMode();var hj=fromHash(initHash);if(hj>=0&&hj!==curIdx)select(hj);else startV=null}).catch(function(){});
 </script>
 </body>
