@@ -42,6 +42,9 @@ main{max-width:1320px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .meta{color:var(--mut);font-size:13px}
 .info{margin:16px 0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .info p{color:var(--mut);margin:6px 0 10px}
+.sched{margin:-2px 0 12px;padding:10px 12px;border-radius:10px;background:#1f1d17;border:1px solid #3a3220;font-size:13.5px}
+.sched b{color:var(--acc);display:block;font-size:12px;letter-spacing:.4px;text-transform:uppercase;margin-bottom:3px}
+.sched .sm{color:var(--mut);font-size:12px;margin-top:4px}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 .tags span{font-size:12px;padding:2px 9px;border-radius:999px;background:#23232b;color:var(--mut)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -83,7 +86,7 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 <div class="stage" id="stage"></div>
 <div class="now" id="now"></div>
 <div class="meta" id="meta"></div></section>
-<section class="infoc"><div class="info"><div class="tags" id="tags"></div><p id="desc"></p><div class="row" id="links"></div></div>
+<section class="infoc"><div class="info"><div class="tags" id="tags"></div><p id="desc"></p><div class="sched" id="sched" hidden></div><div class="row" id="links"></div></div>
 </section>
 <aside class="side" id="lists"></aside>
 </main>
@@ -218,6 +221,20 @@ var CH=[
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 var cur=0,curItem=null,curItems=[],startV=null;
+/* Giờ phát: tính từ giờ bắt đầu thật của ~10 buổi gần nhất trên Twitch (giờ Việt Nam), cập nhật 17/12/2026 */
+var SCHED_AT="17/12/2026";
+var SCHED={"meowdekaiser_":{"lo":23,"hi":6,"dur":5.4,"d14":7,"n":10,"last":1797438485},"muckfordekaiser":{"lo":5,"hi":6,"dur":5.8,"d14":2,"n":2,"last":1796939617},"xthexneax":{"lo":10,"hi":12,"dur":1.7,"d14":12,"n":12,"last":1797389602},"clap_clap_city":{"lo":3,"hi":5,"dur":8.7,"d14":7,"n":10,"last":1797360961},"solarbacca":{"lo":23,"hi":5,"dur":4.3,"d14":7,"n":12,"last":1797289093},"kevduz":{"lo":2,"hi":2,"dur":4.6,"d14":11,"n":12,"last":1797362495},"zedking":{"lo":3,"hi":5,"dur":6.1,"d14":9,"n":11,"last":1797456252},"eisukelol":{"lo":3,"hi":4,"dur":6.4,"d14":2,"n":12,"last":1797377469},"rabblelol":{"lo":19,"hi":20,"dur":3.4,"d14":10,"n":11,"last":1797422423},"snkarma":{"lo":2,"hi":6,"dur":7.9,"d14":11,"n":12,"last":1797365799},"jayden":{"lo":5,"hi":6,"dur":6.0,"d14":9,"n":12,"last":1797289086},"alicopter":{"lo":1,"hi":4,"dur":8.4,"d14":12,"n":12,"last":1797367243}};
+var SCHED_TXT={"GATus":"Hằng ngày khoảng 21h đến 3h sáng (theo lịch ghi trên ảnh bìa kênh)."};
+function part(h){return h<11?"sáng":h<13?"trưa":h<18?"chiều":"tối"}
+function ago(t){var m=Math.round((Date.now()/1000-t)/60);if(m<60)return m+" phút trước";var h=Math.round(m/60);if(h<48)return h+" giờ trước";return Math.round(h/24)+" ngày trước"}
+function schedOf(c){
+  if(SCHED_TXT[c.name])return {txt:SCHED_TXT[c.name]};
+  var m=c.live&&/[?&]channel=([^&]+)/.exec(c.live.src);if(!m||!/twitch/.test(c.live.src))return {txt:"Chưa lấy được giờ phát cho kênh này (chỉ có số liệu cho kênh Twitch)."};
+  var x=SCHED[m[1].toLowerCase()];if(!x)return {txt:"Chưa đủ dữ liệu: Twitch không giữ video phát lại gần đây của kênh này."};
+  var w=x.lo===x.hi?"khoảng "+x.lo+"h "+part(x.lo):(part(x.lo)===part(x.hi)?"từ "+x.lo+"h đến "+x.hi+"h "+part(x.hi):"từ "+x.lo+"h "+part(x.lo)+" đến "+x.hi+"h "+part(x.hi));
+  var d=new Date(x.last*1000);var ds=d.toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
+  return {txt:"Thường bắt đầu "+w+" (giờ Việt Nam), mỗi buổi khoảng "+String(x.dur).replace(".",",")+" tiếng, phát "+x.d14+" ngày trong 14 ngày qua.",last:"Buổi gần nhất bắt đầu "+ds+" ("+ago(x.last)+")."};
+}
 var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"]];
 var laneNow="all",curIdx=0,query="";
 function norm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d")}
@@ -250,6 +267,8 @@ function select(i){
   var tg=[laneName].concat(c.tags.filter(function(t){return norm(t)!==norm(laneName)}));
   $("tags").innerHTML=tg.map(function(t){return "<span>"+esc(t)+"</span>"}).join("");
   $("desc").textContent=c.desc+(c.why&&c.why!==c.desc&&c.why!=="Kênh do bạn thêm."?" "+c.why:"");
+  var sc=schedOf(c);
+  if(sc){$("sched").hidden=false;$("sched").innerHTML="<b>Giờ phát</b>"+esc(sc.txt)+(sc.last?" "+esc(sc.last):"")+(sc.last?'<div class="sm">Tính từ giờ bắt đầu thật của các buổi gần nhất trên Twitch, cập nhật '+SCHED_AT+'. Lịch có thể thay đổi.</div>':"")}else{$("sched").hidden=true}
   var links=c.links.slice();var twc=c.live&&/player\.twitch\.tv\/\?channel=([^&]+)/.exec(c.live.src);
   if(twc&&!links.some(function(l){return /\/videos/.test(l[1])}))links.push(["Tất cả video","https://www.twitch.tv/"+twc[1]+"/videos?filter=archives&sort=time"]);
   $("links").innerHTML=links.map(function(l,k){return '<a class="btn'+(k?" sec":"")+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join("");
