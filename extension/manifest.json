@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Sóng Live Dịch",
+  "version": "1.0.0",
+  "description": "Nghe lời streamer ngay trên máy (Whisper) và hiện phụ đề dịch tiếng Việt trên trang.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabCapture", "offscreen", "activeTab", "scripting", "storage"],
+  "host_permissions": ["https://live-app-dbq.pages.dev/*"],
+  "background": { "service_worker": "bg.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Sóng Live Dịch" },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}

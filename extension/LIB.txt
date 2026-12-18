@@ -1,0 +1,1 @@
+Thư mục lib/ (transformers.js + onnxruntime wasm, ~28 MB) không nằm trong repo: lấy từ gói npm @huggingface/transformers 4.3.2 và onnxruntime-web (ort-wasm-simd-threaded.asyncify.*).

@@ -1,0 +1,6 @@
+SÓNG LIVE DỊCH - cách cài vào Brave / Chrome
+1. Giải nén tệp zip ra một thư mục cố định (đừng xóa thư mục này sau khi cài).
+2. Mở brave://extensions , bật "Developer mode" (Chế độ nhà phát triển) ở góc trên bên phải.
+3. Bấm "Load unpacked" (Tải tiện ích đã giải nén) và chọn thư mục vừa giải nén.
+4. Mở trang có video, bấm biểu tượng tiện ích "Sóng Live Dịch", chọn ngôn ngữ streamer, rồi bấm "Bật dịch cho tab này".
+Lần đầu sẽ tải mô hình nghe về máy (vài trăm MB), các lần sau dùng lại.
