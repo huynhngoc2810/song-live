@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const SERVER = "https://live-app-dbq.pages.dev";
-const ids = ["src", "target", "model", "pw"];
+const ids = ["src", "target", "model", "pw", "speed"];
 let running = false;
 
 function ui(st) {
@@ -20,7 +20,7 @@ chrome.runtime.onMessage.addListener(m => { if (m && m.t === "status") { $("st")
 $("go").onclick = async () => {
   try {
     if (running) { await chrome.runtime.sendMessage({ t: "stop" }); return refresh(); }
-    const cfg = { src: $("src").value, target: $("target").value, model: $("model").value, password: $("pw").value, server: SERVER };
+    const cfg = { src: $("src").value, target: $("target").value, model: $("model").value, speed: $("speed").value, password: $("pw").value, server: SERVER };
     if (cfg.target === "vi" && cfg.src !== "vi" && !cfg.password) { $("st").textContent = "Cần nhập mật khẩu quản trị để dịch sang tiếng Việt."; return; }
     await chrome.storage.local.set({ pw: cfg.password });
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

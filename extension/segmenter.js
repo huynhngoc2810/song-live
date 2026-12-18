@@ -2,8 +2,8 @@
 // Cắt khi gặp khoảng lặng (sau tối thiểu MIN giây) hoặc khi đủ MAX giây. Bỏ đoạn im lặng.
 export class Segmenter {
   constructor(o = {}) {
-    this.sr = o.sr || 16000; this.min = o.min || 2.0; this.max = o.max || 7.0;
-    this.quiet = o.quiet || 0.35; this.thr = o.thr || 0.008;
+    this.sr = o.sr || 16000; this.min = o.min || 1.5; this.max = o.max || 4.5;
+    this.quiet = o.quiet || 0.25; this.thr = o.thr || 0.008;
     this.chunks = []; this.len = 0; this.rms = [];           // rms từng khối
   }
   push(block) {                                              // block: Float32Array (~100 ms)

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sóng Live Dịch",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Nghe lời streamer ngay trên máy (Whisper) và hiện phụ đề dịch tiếng Việt trên trang.",
   "minimum_chrome_version": "116",
   "permissions": ["tabCapture", "offscreen", "activeTab", "scripting", "storage"],

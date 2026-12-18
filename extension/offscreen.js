@@ -41,7 +41,7 @@ async function loadModel(cfg) {
 }
 
 async function translate(cfg, text, prev) {
-  const r = await fetch(cfg.server + "/api/translate", { method: "POST", headers: { "content-type": "application/json", "x-admin-password": cfg.password || "" }, body: JSON.stringify({ text, prev }) });
+  const r = await fetch(cfg.server + "/api/translate", { method: "POST", headers: { "content-type": "application/json", "x-admin-password": cfg.password || "" }, body: JSON.stringify({ text, prev, fast: cfg.speed !== "good" }) });
   if (r.status === 401) throw new Error("Sai mật khẩu dịch.");
   if (!r.ok) throw new Error("Lỗi dịch (" + r.status + ").");
   return (await r.json()).vi || "";
@@ -49,7 +49,7 @@ async function translate(cfg, text, prev) {
 
 async function start(streamId, cfg) {
   await stop();
-  const ses = S = { cfg, queue: [], busy: false, seq: 0, prev: "", alive: true, errShown: 0 };
+  const ses = S = { cfg, queue: [], busy: false, seq: 0, prev: "", alive: true, errShown: 0, tAsr: 0, tTr: 0 };
   try {
     ses.stream = await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: streamId } }, video: false });
     // Tab bị thu âm sẽ mất tiếng, nên phát lại ra loa.
@@ -64,7 +64,8 @@ async function start(streamId, cfg) {
     const seg = new Segmenter();
     node.port.onmessage = e => { const out = seg.push(e.data); if (out) { ses.queue.push(out); while (ses.queue.length > 2) ses.queue.shift(); pump(ses); } };
     ses.stream.getAudioTracks()[0].onended = () => say("Tab đã ngừng chia sẻ âm thanh.", { fatal: true });
-    say("Đang nghe" + (loaded.gpu ? " (card đồ họa)" : " (CPU)") + "... phụ đề sẽ hiện khi streamer nói.", { ready: true });
+    ses.label = "Đang nghe" + (loaded.gpu ? " (card đồ họa)" : " (CPU, chậm)");
+    say(ses.label + "... phụ đề sẽ hiện khi streamer nói.", { ready: true });
   } catch (e) { say("Lỗi: " + String(e.message || e), { fatal: true }); }
 }
 
@@ -80,11 +81,14 @@ async function pump(ses) {
       if (!text || text === ses.last) continue;
       ses.last = text;
       const id = ++ses.seq, ms = Math.round(performance.now() - t0);
+      ses.tAsr = ms; const sec = x => (x / 1000).toFixed(1).replace(".", ",");
+      const timing = () => say(ses.label + " · đoạn " + sec(audio.length / 16) + " giây · nghe " + sec(ses.tAsr) + " giây" + (ses.tTr ? " · dịch " + sec(ses.tTr) + " giây" : ""));
+      timing();
       const needTr = cfg.target === "vi" && cfg.src !== "vi";
       chrome.runtime.sendMessage({ t: "cap", id, orig: text, vi: needTr ? "" : text, final: !needTr, ms }).catch(() => {});
       if (needTr) {
-        const prev = ses.prev; ses.prev = text;
-        translate(cfg, text, prev).then(vi => chrome.runtime.sendMessage({ t: "cap", id, orig: text, vi: vi || text, final: true }).catch(() => {}))
+        const prev = ses.prev; ses.prev = text; const t1 = performance.now();
+        translate(cfg, text, prev).then(vi => { ses.tTr = Math.round(performance.now() - t1); timing(); return chrome.runtime.sendMessage({ t: "cap", id, orig: text, vi: vi || text, final: true }).catch(() => {}); })
           .catch(e => { chrome.runtime.sendMessage({ t: "cap", id, orig: text, vi: text, final: true }).catch(() => {}); if (ses.errShown++ < 3) say(String(e.message || e) + " Đang hiện lời gốc."); });
       }
     }

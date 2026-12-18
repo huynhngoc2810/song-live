@@ -16,7 +16,7 @@ button.on{background:#e5252a;color:#fff}
 <select id="target"><option value="vi">Dịch sang tiếng Việt</option><option value="en">Dịch sang tiếng Anh (hoàn toàn trên máy)</option><option value="none">Không dịch, chỉ chép lời gốc</option></select>
 <label for="model">Mô hình nghe (chạy trên máy bạn)</label>
 <select id="model"><option value="small">Cân bằng (tải ~590 MB)</option><option value="turbo">Chính xác nhất (tải ~1,6 GB, cần card đồ họa)</option><option value="base">Nhẹ, nhanh (tải ~210 MB)</option></select>
-<div id="pwbox"><label for="pw">Mật khẩu quản trị Sóng Live (để dịch)</label><input id="pw" type="password" autocomplete="off">
+<div id="pwbox"><label for="speed">Tốc độ dịch</label><select id="speed"><option value="fast">Nhanh</option><option value="good">Kỹ hơn (chậm hơn khoảng 1 giây)</option></select><label for="pw">Mật khẩu quản trị Sóng Live (để dịch)</label><input id="pw" type="password" autocomplete="off">
 <div class="hint">Chỉ lời đã chép thành chữ được gửi tới trang Sóng Live của bạn để dịch. Âm thanh không rời khỏi máy.</div></div>
 <button id="go">Bật dịch cho tab này</button>
 <div id="st"></div>

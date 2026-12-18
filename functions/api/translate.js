@@ -9,6 +9,6 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch { return json({ error: "bad_json" }, 400); }
   const text = String(b.text || "").trim().slice(0, 600);
   if (!text) return json({ vi: "" });
-  try { return json({ vi: await translate(env, text, String(b.prev || "")) }); }
+  try { return json({ vi: await translate(env, text, String(b.prev || ""), !!b.fast) }); }
   catch (e) { return json({ error: "ai_failed", detail: String(e.message || e).slice(0, 200) }, 502); }
 }
