@@ -1,17 +1,20 @@
-// TẠM THỜI: thử Whisper + dịch với một tệp âm thanh mẫu cố định. Sẽ xóa sau khi thử xong.
-import { transcribe, SYS, llmText } from "../../server/stt.js";
-export async function onRequestGet({ env, request }) {
+// TẠM THỜI: so sánh các mô hình dịch. Sẽ xóa sau khi thử xong.
+import { SYS, llmText } from "../../server/stt.js";
+export async function onRequestGet({ env }) {
   const out = {};
-  try {
-    const a = await env.ASSETS.fetch(new URL("/test/t.webm", request.url));
-    const buf = await a.arrayBuffer(); out.bytes = buf.byteLength;
-    let t = Date.now(); const w = await transcribe(env, buf, "auto"); out.stt = { ms: Date.now() - t, ...w };
-    const text = w.text || "I am going to gank bot lane now, then we take dragon.";
-    for (const m of ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"]) {
-      try { t = Date.now(); const r = await env.AI.run(m, { messages: [{ role: "system", content: SYS }, { role: "user", content: text }], max_tokens: 300, temperature: 0.2 });
-        out[m] = { ms: Date.now() - t, text: llmText(r), raw: JSON.stringify(r).slice(0, 400) }; } catch (e) { out[m] = "ERR " + String(e.message || e).slice(0, 300); }
-    }
-    try { t = Date.now(); const r = await env.AI.run("@cf/meta/m2m100-1.2b", { text, source_lang: "english", target_lang: "vietnamese" }); out.m2m = { ms: Date.now() - t, raw: JSON.stringify(r).slice(0, 300) }; } catch (e) { out.m2m = "ERR " + String(e.message || e).slice(0, 300); }
-  } catch (e) { out.error = String(e.message || e); }
+  const text = "卧槽这个瑞文怎么这么强啊,兄弟们我先去打龙,等下再抓上路。";
+  const base = { messages: [{ role: "system", content: SYS }, { role: "user", content: text }], max_tokens: 300, temperature: 0.2 };
+  const tries = [
+    ["gemma none", "@cf/google/gemma-4-26b-a4b-it", { reasoning_effort: "none" }],
+    ["gemma kw", "@cf/google/gemma-4-26b-a4b-it", { chat_template_kwargs: { enable_thinking: false } }],
+    ["glm kw", "@cf/zai-org/glm-4.7-flash", { chat_template_kwargs: { enable_thinking: false } }],
+    ["glm none", "@cf/zai-org/glm-4.7-flash", { reasoning_effort: "none" }],
+    ["llama70", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", {}],
+    ["llama8", "@cf/meta/llama-3.1-8b-instruct-fast", {}],
+  ];
+  for (const [k, m, extra] of tries) {
+    try { const t = Date.now(); const r = await env.AI.run(m, { ...base, ...extra });
+      out[k] = { ms: Date.now() - t, text: llmText(r), usage: r.usage, reasoning: !!(r.choices && r.choices[0] && (r.choices[0].message.reasoning || r.choices[0].message.reasoning_content)) }; } catch (e) { out[k] = "ERR " + String(e.message || e).slice(0, 200); }
+  }
   return new Response(JSON.stringify(out, null, 1), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
