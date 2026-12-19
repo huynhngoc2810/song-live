@@ -413,6 +413,7 @@ function api(method,path,body){
   if(!pw)return Promise.reject(new Error("Đã hủy."));
   return fetch(path,{method:method,headers:{"x-admin-password":pw,"content-type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){
     if(r.status===401){sessionStorage.removeItem("slpw");throw new Error("Sai mật khẩu.")}
+    if(r.status===429)throw new Error("Nhập sai quá nhiều lần, tạm khóa 15 phút.");
     if(r.status===503)throw new Error("Chưa cài mật khẩu hoặc kho dữ liệu trên Cloudflare.");
     if(!r.ok)throw new Error("Lỗi lưu ("+r.status+").");
     sessionStorage.setItem("slpw",pw);return r.json();
@@ -499,6 +500,7 @@ setInterval(function(){if(!document.hidden)loadFresh(false)},240000);
   function call(method,q,body,p){
     return fetch("/api/notes"+(q||""),{method:method,cache:"no-store",headers:{"x-admin-password":p||pw(),"content-type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){
       if(r.status===401){var e=new Error("Sai mật khẩu.");e.auth=1;throw e}
+      if(r.status===429)throw new Error("Nhập sai quá nhiều lần, tạm khóa 15 phút.");
       if(r.status===503)throw new Error("Chưa cài kho dữ liệu hoặc mật khẩu trên Cloudflare.");
       if(!r.ok)throw new Error("Lỗi ("+r.status+").");return r.json()});
   }

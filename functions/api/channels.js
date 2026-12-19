@@ -1,5 +1,6 @@
 // Cloudflare Pages Function: /api/channels
 // GET: public, returns the list. POST/DELETE: needs header X-Admin-Password.
+import { requireAdmin } from "../../server/auth.js";
 const KEY = "custom_channels_v1";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -27,16 +28,11 @@ async function read(env) {
   const raw = await env.STORE.get(KEY);
   try { const a = JSON.parse(raw || "[]"); return Array.isArray(a) ? a : []; } catch { return []; }
 }
-function authed(req, env) {
-  const p = req.headers.get("x-admin-password") || "";
-  return !!env.ADMIN_PASSWORD && p.length === env.ADMIN_PASSWORD.length && p === env.ADMIN_PASSWORD;
-}
 
 export async function onRequest({ request, env }) {
   if (!env.STORE) return json({ error: "no_store" }, 503);
   if (request.method === "GET") return json(await read(env));
-  if (!env.ADMIN_PASSWORD) return json({ error: "no_password" }, 503);
-  if (!authed(request, env)) return json({ error: "unauthorized" }, 401);
+  const deny = await requireAdmin(request, env); if (deny) return deny;
   const list = await read(env);
   if (request.method === "POST") {
     let body; try { body = await request.json(); } catch { return json({ error: "bad_json" }, 400); }
