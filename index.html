@@ -66,6 +66,20 @@ h3{font-size:14px;color:var(--mut);margin:20px 0 8px;font-weight:600;text-transf
 
 .adminbtn{margin-left:auto;flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--mut);font-size:13px;white-space:nowrap}
 .adminbtn:hover{color:var(--tx);border-color:var(--acc)}
+#noteOpen+#admOpen{margin-left:6px}
+#noteDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5252a;margin-left:6px;vertical-align:2px}
+dialog#notes{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(620px,94vw);max-height:90vh;overflow:auto}
+dialog#notes::backdrop{background:rgba(0,0,0,.65)}
+#notes h2{font-size:17px;margin:0 0 4px}
+#notes textarea{width:100%;box-sizing:border-box;min-height:90px;resize:vertical;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:15px}
+#notes .nrow{display:flex;gap:8px;align-items:center;margin:8px 0 12px;flex-wrap:wrap}
+#notes .nrow button,#notes .ni button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px}
+#notes .pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+#notes .ni{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--bg)}
+#notes .ni pre{margin:0 0 8px;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:15px}
+#notes .ni .nm{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+#notes .ni .nb{display:flex;gap:6px}
+#notes .nst{font-size:12px;color:var(--mut);min-height:16px}
 dialog#adm{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(560px,94vw);max-height:90vh;overflow:auto}
 dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 #adm h2{font-size:17px;margin-bottom:10px}
@@ -83,7 +97,7 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 </style>
 </head>
 <body>
-<header id="hdr"><div class="bar"><div class="top"><div class="logo">SÓNG LIVE</div><input class="search" id="q" type="search" placeholder="Tìm kênh, tướng, ngôn ngữ..." aria-label="Tìm kênh"><button class="adminbtn" id="admOpen" type="button">+ Quản trị</button></div><div class="chips" id="lanes"></div><div class="chips" id="chips" role="tablist"></div></div></header>
+<header id="hdr"><div class="bar"><div class="top"><div class="logo">SÓNG LIVE</div><input class="search" id="q" type="search" placeholder="Tìm kênh, tướng, ngôn ngữ..." aria-label="Tìm kênh"><button class="adminbtn" id="noteOpen" type="button" title="Ghi chú dùng chung giữa điện thoại và máy tính">📝 Ghi chú<span id="noteDot" hidden></span></button><button class="adminbtn" id="admOpen" type="button" style="margin-left:6px">+ Quản trị</button></div><div class="chips" id="lanes"></div><div class="chips" id="chips" role="tablist"></div></div></header>
 <main>
 <section class="player"><div class="warn" id="warn" hidden>Mở bằng file thì Twitch sẽ không chạy. Hãy mở qua địa chỉ https (Cloudflare Pages) hoặc localhost.</div>
 <div class="stage" id="stage"></div>
@@ -93,6 +107,12 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 </section>
 <aside class="side" id="lists"></aside>
 </main>
+<dialog id="notes"><h2>Ghi chú dùng chung</h2>
+<div class="nst" id="nSt">Gõ ở máy này, mở trang ở máy khác sẽ thấy.</div>
+<div id="nLogin" hidden><div class="nrow"><input id="nPw" type="password" placeholder="Mật khẩu quản trị" autocomplete="current-password" style="flex:1;min-width:160px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"><button type="button" class="pri" id="nLog">Mở</button></div></div>
+<div id="nBody" hidden><textarea id="nTx" placeholder="Nhập hoặc dán đoạn chữ..."></textarea>
+<div class="nrow"><button type="button" class="pri" id="nSend">Lưu</button><button type="button" id="nPaste">Dán từ bộ nhớ tạm</button><span style="flex:1"></span><button type="button" id="nForget" title="Xóa mật khẩu đã nhớ trên máy này">Quên mật khẩu</button><button type="button" id="nClose">Đóng</button></div>
+<div id="nList"></div></div></dialog>
 <dialog id="adm"><form method="dialog" id="admForm" onsubmit="return false">
 <h2>Quản trị kênh</h2><div class="hint" id="aMode" style="margin-bottom:6px"></div>
 <div class="row"><div><label for="aName">Tên hiển thị</label><input id="aName" required></div>
@@ -467,6 +487,56 @@ function loadFresh(first){
   Promise.all([pTw,pYt,pLv]).then(function(a){if(a[0]&&a[0].vods)FRESH_TW=a[0];if(a[2]&&a[2].live){FRESH_TW=FRESH_TW||{vods:{}};FRESH_TW.live=a[2].live}if(a[1]&&a[1].vods)FRESH_YT=a[1];if(FRESH_TW||FRESH_YT)applyFresh(first)});
 }
 setInterval(function(){if(!document.hidden)loadFresh(false)},240000);
+
+/* ===== Ghi chú dùng chung (lưu trên cloud, cần mật khẩu quản trị) ===== */
+(function(){
+  var PWK="slpw_keep",SEEN="sl_notes_seen",data=null,timer=null,busy=false;
+  function pw(){try{return localStorage.getItem(PWK)||sessionStorage.getItem("slpw")||""}catch(e){return ""}}
+  function dev(){var u=navigator.userAgent;return /iPad|Tablet|SM-T|SM-X/i.test(u)?"Máy tính bảng":/Mobi|Android|iPhone/i.test(u)?"Điện thoại":"Máy tính"}
+  function st(t){$("nSt").textContent=t}
+  function call(method,q,body,p){
+    return fetch("/api/notes"+(q||""),{method:method,cache:"no-store",headers:{"x-admin-password":p||pw(),"content-type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){
+      if(r.status===401){var e=new Error("Sai mật khẩu.");e.auth=1;throw e}
+      if(r.status===503)throw new Error("Chưa cài kho dữ liệu hoặc mật khẩu trên Cloudflare.");
+      if(!r.ok)throw new Error("Lỗi ("+r.status+").");return r.json()});
+  }
+  function when(t){var d=new Date(t*1000),n=new Date();var hm=d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});return d.toDateString()===n.toDateString()?hm+" hôm nay":hm+" "+d.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"})}
+  function copy(t,b){var ok=function(){b.textContent="Đã chép";setTimeout(function(){b.textContent="Chép"},1500)};
+    if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,function(){fallback()});else fallback();
+    function fallback(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){}a.remove()}}
+  function render(){
+    var L=$("nList");L.innerHTML="";
+    if(!data||!data.items.length){L.innerHTML='<div class="nst">Chưa có ghi chú nào.</div>';return}
+    data.items.forEach(function(x){
+      var d=document.createElement("div");d.className="ni";
+      var pre=document.createElement("pre");pre.textContent=x.t;
+      var m=document.createElement("div");m.className="nm";
+      var s=document.createElement("span");s.textContent=(x.dev?x.dev+" · ":"")+when(x.at);
+      var g=document.createElement("span");g.className="nb";
+      var c=document.createElement("button");c.type="button";c.textContent="Chép";c.onclick=function(){copy(x.t,c)};
+      var del=document.createElement("button");del.type="button";del.textContent="Xóa";del.onclick=function(){if(!confirm("Xóa ghi chú này?"))return;call("DELETE","?id="+encodeURIComponent(x.id)).then(set).catch(err)};
+      g.appendChild(c);g.appendChild(del);m.appendChild(s);m.appendChild(g);d.appendChild(pre);d.appendChild(m);L.appendChild(d)});
+  }
+  function set(d){data=d;render();try{localStorage.setItem(SEEN,String(d.rev||0))}catch(e){};$("noteDot").hidden=true;st("Đã đồng bộ lúc "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+".")}
+  function err(e){if(e.auth){try{localStorage.removeItem(PWK)}catch(_){}showLogin("Sai mật khẩu, nhập lại.")}else st(e.message)}
+  function showLogin(msg){$("nLogin").hidden=false;$("nBody").hidden=true;st(msg||"Nhập mật khẩu quản trị một lần, máy này sẽ nhớ.");setTimeout(function(){$("nPw").focus()},50)}
+  function load(){if(busy)return;busy=true;return call("GET").then(function(d){if(!data||d.rev!==data.rev)set(d);else st("Đã đồng bộ.")}).catch(err).then(function(){busy=false})}
+  function openN(){$("notes").showModal();if(!pw())return showLogin();$("nLogin").hidden=true;$("nBody").hidden=false;st("Đang tải...");load();
+    clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&$("notes").open)load()},4000)}
+  $("noteOpen").onclick=openN;
+  $("nClose").onclick=function(){$("notes").close()};
+  $("notes").addEventListener("close",function(){clearInterval(timer)});
+  $("nLog").onclick=function(){var p=$("nPw").value;if(!p)return;st("Đang kiểm tra...");call("GET","",null,p).then(function(d){try{localStorage.setItem(PWK,p)}catch(e){}$("nPw").value="";$("nLogin").hidden=true;$("nBody").hidden=false;set(d);openN()}).catch(function(e){st(e.message)})};
+  $("nPw").addEventListener("keydown",function(e){if(e.key==="Enter")$("nLog").click()});
+  $("nSend").onclick=function(){var t=$("nTx").value;if(!t.trim())return;$("nSend").disabled=true;st("Đang lưu...");
+    call("POST","",{t:t,dev:dev()}).then(function(d){$("nTx").value="";set(d)}).catch(err).then(function(){$("nSend").disabled=false})};
+  $("nTx").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("nSend").click()}});
+  $("nPaste").onclick=function(){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){$("nTx").value+=t;$("nTx").focus()},function(){st("Trình duyệt không cho đọc bộ nhớ tạm, hãy nhấn giữ ô nhập rồi chọn Dán.")});else st("Hãy nhấn giữ ô nhập rồi chọn Dán.")};
+  $("nForget").onclick=function(){try{localStorage.removeItem(PWK)}catch(e){}data=null;$("nList").innerHTML="";showLogin("Đã xóa mật khẩu khỏi máy này.")};
+  // Chấm đỏ trên nút khi có ghi chú mới từ máy khác (chỉ khi máy này đã nhớ mật khẩu).
+  function peek(){if(document.hidden||!pw()||$("notes").open)return;call("GET").then(function(d){var seen=0;try{seen=+localStorage.getItem(SEEN)||0}catch(e){}$("noteDot").hidden=!(d.rev&&d.rev>seen&&d.items.length)}).catch(function(){})}
+  setTimeout(peek,1500);setInterval(peek,30000);document.addEventListener("visibilitychange",function(){if(!document.hidden)peek()});
+})();
 $("q").oninput=function(){query=this.value.trim();renderLanes();renderChips()};
 var initHash=location.hash;
 function fromHash(h){h=h||location.hash;var m=/[#&]c=([^&]+)/.exec(h);if(!m)return -1;var n=decodeURIComponent(m[1]);var v=/[#&]v=(\d+)/.exec(h);for(var i=0;i<CH.length;i++)if(CH[i].name===n){startV=v?+v[1]:null;return i}return -1}
