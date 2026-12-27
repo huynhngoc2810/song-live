@@ -118,7 +118,7 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 <dialog id="adm"><form method="dialog" id="admForm" onsubmit="return false">
 <h2>Quản trị kênh</h2><div class="hint" id="aMode" style="margin-bottom:6px"></div>
 <div class="row"><div><label for="aName">Tên hiển thị</label><input id="aName" required></div>
-<div><label for="aLane">Đường chơi</label><select id="aLane"><option value="top">Đường trên</option><option value="jungle">Đi rừng</option><option value="mid">Đường giữa</option><option value="adc">Xạ thủ</option><option value="support">Hỗ trợ</option><option value="other">Chưa rõ đường</option></select></div></div>
+<div><label for="aLane">Đường chơi</label><select id="aLane"><option value="top">Đường trên</option><option value="jungle">Đi rừng</option><option value="mid">Đường giữa</option><option value="adc">Xạ thủ</option><option value="support">Hỗ trợ</option><option value="other">Chưa rõ đường</option><option value="tft">ĐTCL (TFT)</option></select></div></div>
 <div class="row"><div><label for="aPlat">Nền tảng</label><select id="aPlat"><option value="tw">Twitch</option><option value="yt">YouTube</option></select></div>
 <div><label for="aCh">Kênh</label><input id="aCh" placeholder="link kênh hoặc tên kênh Twitch"></div></div>
 <div class="hint">Twitch: dán link twitch.tv/tên hoặc chỉ tên. YouTube: dán link dạng youtube.com/channel/UC... (link @tên không dùng được để nhúng live, nhưng vẫn dùng được cho danh sách phát lại).</div>
@@ -269,6 +269,23 @@ var CH=[
   live:{t:"Live (khi kênh đang phát)",src:twL("azzapp")},
   vids:[["2955536954","Subathon ngày 13, thử PBE","10:43:38"],["2954753157","Subathon ngày 12","8:19:13"]].map(function(v){return {t:v[1],d:v[2],src:twV(v[0])}}),
   links:[["Kênh Twitch","https://www.twitch.tv/azzapp"]]},
+ {name:"Tiger1 TFT",lane:"tft",why:"Kênh ĐTCL tiếng Việt, phân tích ván đấu của các cao thủ Thách Đấu Trung, Hàn, EU.",lang:"Việt",tags:["Tiếng Việt","ĐTCL","Thách Đấu Trung Quốc","YouTube"],
+  desc:"Bình luận tiếng Việt lại các ván đấu của người chơi top server, gồm nhiều ván Thách Đấu Trung Quốc. Ra video gần như mỗi ngày và trang tự cập nhật video mới từ YouTube.",
+  live:{t:"Live (khi kênh đang phát)",src:ytLive("UCCDgKxclXBwVo2o0MVdKe-A")},
+  vids:[{t:"Hắn spam Yasuo lên gần 1000 điểm",d:"",src:yt("Dyuituvjc4E")},{t:"Lối chơi có Annie của Thách Đấu EU",d:"",src:yt("S10PmjCGrFY")},{t:"Lối chơi Janna của tuyển thủ Nhật",d:"",src:yt("5nsZLm5O_F8")},{t:"Top Thách Đấu Trung chốt cực nhanh chiếc lõi này",d:"",src:yt("HHX6FcJSVIM")},{t:"Lối chơi Bard mới của tuyển thủ Trung Quốc",d:"",src:yt("nx7M7byHGeg")}],
+  links:[["Kênh YouTube","https://www.youtube.com/@tiger1tft"]]},
+ {name:"一方通行A丶",lane:"tft",why:"Thách Đấu server Trung Quốc, đang leo đua hạng 1 (国服第一).",lang:"Trung",tags:["Tiếng Trung","ĐTCL","Thách Đấu Trung Quốc","Bilibili"],
+  desc:"Mỗi ngày live 6 đến 14 tiếng, tiêu đề ghi \"mỗi ngày 500 điểm, đua hạng 1 server Trung\". Bản phát lại do tài khoản Bilibili \"回放小能手\" đăng (tài khoản chuyên đăng lại live của nhiều streamer, không phải kênh chính chủ). Mỗi buổi chia nhiều phần, chọn phần trong khung phát Bilibili. Danh sách không tự cập nhật, bấm link bên dưới để xem buổi mới.",
+  vids:[{t:"Phát lại 26/12",d:"11:03:17",src:bili("BV1AwSnzTEJ2")},{t:"Phát lại 25/12",d:"10:52:56",src:bili("BV1CcSuzTEur")},{t:"Phát lại 24/12",d:"12:26:03",src:bili("BV1S5SxzaEnc")},{t:"Phát lại 23/12",d:"14:11:29",src:bili("BV1SwU1zEEDg")},{t:"Phát lại 22/12",d:"6:02:53",src:bili("BV1PhUyz6En8")}],
+  links:[["Tất cả bản phát lại (Bilibili)","https://space.bilibili.com/15110866"]]},
+ {name:"Rain (云顶)",lane:"tft",why:"Thách Đấu Trung Quốc nhiều mùa trên 1000 điểm, stream dạy đội hình.",lang:"Trung",tags:["Tiếng Trung","ĐTCL","Thách Đấu Trung Quốc","Bilibili"],
+  desc:"Tiêu đề buổi stream ghi \"nhiều mùa Thách Đấu nghìn điểm, dạy toàn bộ đội hình\". Live 2 khung mỗi ngày (khoảng 11h và 21h giờ Việt Nam). Bản ghi do tài khoản \"格温的录像机\" đăng lại, không phải kênh chính chủ. Danh sách không tự cập nhật.",
+  vids:[{t:"Bản ghi 27/12, buổi trưa",d:"4:05:08",src:bili("BV1dH2LzKE5C")},{t:"Bản ghi 26/12, buổi tối",d:"4:10:27",src:bili("BV1B4SJzFE8q")},{t:"Bản ghi 26/12, buổi trưa",d:"4:12:53",src:bili("BV1j1SjznE3m")},{t:"Bản ghi 25/12, buổi tối",d:"4:06:27",src:bili("BV15wSGzPEdq")}],
+  links:[["Tất cả bản ghi (Bilibili)","https://space.bilibili.com/1417418056"]]},
+ {name:"云顶铲学家",lane:"tft",why:"Kênh Trung Quốc phân tích lối chơi của top server Hàn, video ngắn.",lang:"Trung",tags:["Tiếng Trung","ĐTCL","Hướng dẫn","Bilibili"],
+  desc:"Video 5 đến 10 phút, tổng hợp đội hình và cách lên đồ của người chơi top server Hàn theo từng bản cập nhật. Danh sách không tự cập nhật.",
+  vids:[{t:"Top 10 Hàn lên 747 điểm với Vayne",d:"9:32",src:bili("BV16NSnzPE1J")},{t:"Sáu Vũ Công: ai làm chủ lực?",d:"9:41",src:bili("BV14rSVzxEPJ")},{t:"Hướng dẫn đội hình Jazz Thiên Thần",d:"10:16",src:bili("BV19LS8z7EQu")},{t:"Cao Thủ Hàn: lên điểm với Bò và Thỏ",d:"5:37",src:bili("BV1uqUXzBEqn")}],
+  links:[["Kênh Bilibili","https://space.bilibili.com/30467387"]]},
  {name:"ZedKing",lane:"mid",why:"Chơi Zed, thường đi đường giữa. Tiêu đề ghi là chơi Zed ở cả 5 vị trí.",tags:["Tiếng Pháp","Zed","Twitch"],
   desc:"Streamer Pháp chơi Zed trong xếp hạng đơn, có cả hướng dẫn trên kênh.",
   live:{t:"Live (khi kênh đang phát)",src:twL("zedking")},
@@ -330,7 +347,7 @@ function schedOf(c){
   return {txt:"Thường bắt đầu "+w+" (giờ Việt Nam)"+(x.dur?", mỗi buổi khoảng "+String(x.dur).replace(".",",")+" tiếng":"")+", phát "+x.d14+" ngày trong 14 ngày qua.",last:"Buổi gần nhất bắt đầu "+fmtDate(x.last)+" ("+ago(x.last)+").",
     note:fresh?"Tự tính từ các buổi gần nhất trên Twitch, cập nhật vài tiếng một lần.":"Tính từ các buổi gần nhất trên Twitch, số liệu ngày "+SCHED_AT+"."};
 }
-var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"]];
+var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"],["tft","ĐTCL (TFT)"]];
 var laneNow="all",curIdx=0,query="";
 function inLane(c,l){return l==="all"||(l==="live"?!!c.liveNow:c.lane===l)}
 function norm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d")}

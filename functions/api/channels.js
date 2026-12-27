@@ -7,7 +7,7 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 function clean(x) {
   if (!x || typeof x.name !== "string" || !x.name.trim()) return null;
   if (x.plat !== "tw" && x.plat !== "yt") return null;
-  const lanes = ["top", "jungle", "mid", "adc", "support", "other"];
+  const lanes = ["top", "jungle", "mid", "adc", "support", "other", "tft"];
   const ch = typeof x.ch === "string" ? x.ch : "";
   if (ch && !/^[A-Za-z0-9_-]{2,40}$/.test(ch)) return null;
   const vids = (Array.isArray(x.vids) ? x.vids : [])
