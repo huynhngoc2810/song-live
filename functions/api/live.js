@@ -2,7 +2,7 @@
 // Trạng thái đang live của các kênh Twitch qua DecAPI (decapi.me, không cần mã).
 // Kết quả lưu tạm 5 phút trong KV để không gọi DecAPI quá nhiều (giới hạn 100 lượt/phút).
 
-const BUILTIN = ["alicopter", "antilipsi", "clap_clap_city", "eisukelol", "jayden", "kevduz", "meowdekaiser_", "mordeontop", "muckfordekaiser", "rabblelol", "snkarma", "solarbacca", "themissingward", "xthexneax", "zedking", "nattynattlol", "agurin", "thebausffs", "lol_nemesis", "azzapp"];
+const BUILTIN = ["alicopter", "antilipsi", "clap_clap_city", "eisukelol", "jayden", "kevduz", "meowdekaiser_", "mordeontop", "muckfordekaiser", "rabblelol", "snkarma", "solarbacca", "themissingward", "xthexneax", "zedking", "spencer_tft", "frodan", "k3soju", "setsuko", "dishsoap", "robivankenob", "nattynattlol", "agurin", "thebausffs", "lol_nemesis", "azzapp"];
 const TTL = 300;
 const KEY = "live_cache_v1";
 const json = (o, s = 200) => new Response(JSON.stringify(o), {
@@ -47,7 +47,9 @@ export async function onRequestGet({ env }) {
     const sec = parseUptime(r.value);
     if (sec !== null) onAir.push([list[i], sec]);
   });
-  await Promise.all(onAir.map(async ([l, sec]) => {
+  const detail = Math.max(0, Math.floor((48 - list.length) / 2)); // tối đa 50 lượt gọi ngoài mỗi request (gói miễn phí)
+  await Promise.all(onAir.map(async ([l, sec], i) => {
+    if (i >= detail) { live[l] = { t: "", s: now - sec, v: null }; return; }
     let t = "", v = null;
     try { t = await dec("title/" + l); if (/^\[?error|not found/i.test(t)) t = ""; } catch {}
     try { const n = parseInt(await dec("viewercount/" + l), 10); if (!isNaN(n)) v = n; } catch {}
