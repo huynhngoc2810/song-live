@@ -371,7 +371,7 @@ var cur=0,curItem=null,curItems=[],startV=null;
 /* Giờ phát: tính từ giờ bắt đầu thật của ~10 buổi gần nhất trên Twitch (giờ Việt Nam), cập nhật 17/12/2026 */
 var SCHED_AT="17/12/2026";
 var SCHED={"meowdekaiser_":{"lo":23,"hi":6,"dur":5.4,"d14":7,"n":10,"last":1797438485},"muckfordekaiser":{"lo":5,"hi":6,"dur":5.8,"d14":2,"n":2,"last":1796939617},"xthexneax":{"lo":10,"hi":12,"dur":1.7,"d14":12,"n":12,"last":1797389602},"clap_clap_city":{"lo":3,"hi":5,"dur":8.7,"d14":7,"n":10,"last":1797360961},"solarbacca":{"lo":23,"hi":5,"dur":4.3,"d14":7,"n":12,"last":1797289093},"kevduz":{"lo":2,"hi":2,"dur":4.6,"d14":11,"n":12,"last":1797362495},"zedking":{"lo":3,"hi":5,"dur":6.1,"d14":9,"n":11,"last":1797456252},"eisukelol":{"lo":3,"hi":4,"dur":6.4,"d14":2,"n":12,"last":1797377469},"rabblelol":{"lo":19,"hi":20,"dur":3.4,"d14":10,"n":11,"last":1797422423},"snkarma":{"lo":2,"hi":6,"dur":7.9,"d14":11,"n":12,"last":1797365799},"jayden":{"lo":5,"hi":6,"dur":6.0,"d14":9,"n":12,"last":1797289086},"alicopter":{"lo":1,"hi":4,"dur":8.4,"d14":12,"n":12,"last":1797367243}};
-var SCHED_TXT={"GATus":"Hằng ngày khoảng 21h đến 3h sáng (theo lịch ghi trên ảnh bìa kênh)."};
+var SCHED_TXT={"YBY1":"Hằng ngày 20h đến 24h (theo lịch ghi trên ảnh bìa buổi live).","GATus":"Hằng ngày khoảng 21h đến 3h sáng (theo lịch ghi trên ảnh bìa kênh)."};
 function part(h){return h<11?"sáng":h<13?"trưa":h<18?"chiều":"tối"}
 function ago(t){var m=Math.round((Date.now()/1000-t)/60);if(m<60)return m+" phút trước";var h=Math.round(m/60);if(h<48)return h+" giờ trước";return Math.round(h/24)+" ngày trước"}
 var FRESH_TW=null,FRESH_YT=null,LIVE={},userActed=false;
