@@ -2,7 +2,7 @@
 // Lấy video mới nhất của các kênh YouTube qua RSS công khai (không cần khóa).
 // Bỏ Shorts. Lưu tạm trong KV (STORE), làm mới mỗi 3 tiếng.
 
-const BUILTIN = ["UC2meuw0KeROP9cEIaKV1F2g", "UCK55e3i71X4pGaW6yTWG1aA", "UCcXeUyevFa8azJhNDJKM65w", "UCCDgKxclXBwVo2o0MVdKe-A", "UCrXYnHe5lRdHj0oU8UBInbQ", "UCEVp4oVHziYqM_ioZvnGNgg", "UCJJ64jnS8l1HJxtWxMwjkSw", "UCQUc6tjDQBCddTbjSD5vaGQ", "UC1pYnuoNOc-7u8IoTeCWTlg", "UCU8sUBgyofMGR69UwFoQJAQ", "UClbFnMu72DbIvh6aZebAHsA", "UCP5bTa60783urNxecAwbNlw", "UCkGL5oxaBH-AI_fFajS6tjQ", "UCHCFT2JZYPDvOOS7GHF-WrA"];
+const BUILTIN = ["UC2meuw0KeROP9cEIaKV1F2g", "UCK55e3i71X4pGaW6yTWG1aA", "UCcXeUyevFa8azJhNDJKM65w", "UCCDgKxclXBwVo2o0MVdKe-A", "UCrXYnHe5lRdHj0oU8UBInbQ", "UCEVp4oVHziYqM_ioZvnGNgg", "UCJJ64jnS8l1HJxtWxMwjkSw", "UCQUc6tjDQBCddTbjSD5vaGQ", "UC1pYnuoNOc-7u8IoTeCWTlg", "UCU8sUBgyofMGR69UwFoQJAQ", "UClbFnMu72DbIvh6aZebAHsA", "UCP5bTa60783urNxecAwbNlw", "UCkGL5oxaBH-AI_fFajS6tjQ", "UCHCFT2JZYPDvOOS7GHF-WrA", "UCaBfI1EW0UNXeOBG1WLCB5w"];
 const TTL = 3 * 3600;
 const KEY = "yt_cache_v1";
 const json = (o, s = 200, maxAge = 300) => new Response(JSON.stringify(o), {

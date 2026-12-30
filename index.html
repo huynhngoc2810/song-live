@@ -118,7 +118,7 @@ dialog#adm::backdrop{background:rgba(0,0,0,.65)}
 <dialog id="adm"><form method="dialog" id="admForm" onsubmit="return false">
 <h2>Quản trị kênh</h2><div class="hint" id="aMode" style="margin-bottom:6px"></div>
 <div class="row"><div><label for="aName">Tên hiển thị</label><input id="aName" required></div>
-<div><label for="aLane">Đường chơi</label><select id="aLane"><option value="top">Đường trên</option><option value="jungle">Đi rừng</option><option value="mid">Đường giữa</option><option value="adc">Xạ thủ</option><option value="support">Hỗ trợ</option><option value="other">Chưa rõ đường</option><option value="tft">ĐTCL (TFT)</option></select></div></div>
+<div><label for="aLane">Mục</label><select id="aLane"><option value="top">Đường trên</option><option value="jungle">Đi rừng</option><option value="mid">Đường giữa</option><option value="adc">Xạ thủ</option><option value="support">Hỗ trợ</option><option value="other">Chưa rõ đường</option><option value="tft">ĐTCL (TFT)</option><option value="pc">Máy tính</option></select></div></div>
 <div class="row"><div><label for="aPlat">Nền tảng</label><select id="aPlat"><option value="tw">Twitch</option><option value="yt">YouTube</option></select></div>
 <div><label for="aCh">Kênh</label><input id="aCh" placeholder="link kênh hoặc tên kênh Twitch"></div></div>
 <div class="hint">Twitch: dán link twitch.tv/tên hoặc chỉ tên. YouTube: dán link dạng youtube.com/channel/UC... (link @tên không dùng được để nhúng live, nhưng vẫn dùng được cho danh sách phát lại).</div>
@@ -363,7 +363,11 @@ var CH=[
  {name:"阿甘爱跑步",lane:"jungle",why:"Rengar, thường đi rừng.",lang:"Trung",tags:["Tiếng Trung","Douyin","Rengar"],
   desc:"Hạng 1 Thách Đấu Hàn lúc kiểm tra, main Rengar. Live trên Douyin. Douyin không có danh sách phát lại công khai để nhúng, nên chỉ có nút mở trang gốc và xem trận qua OP.GG.",
   vids:[],ext:"Douyin",
-  links:[["Tìm trên Douyin","https://www.douyin.com/search/%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5"],["Xem trận trên OP.GG","https://op.gg/lol/summoners/kr/%E6%8A%96%E9%9F%B3%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5-xtz%E5%B0%8F%E5%BC%9F"]]}
+  links:[["Tìm trên Douyin","https://www.douyin.com/search/%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5"],["Xem trận trên OP.GG","https://op.gg/lol/summoners/kr/%E6%8A%96%E9%9F%B3%E9%98%BF%E7%94%98%E7%88%B1%E8%B7%91%E6%AD%A5-xtz%E5%B0%8F%E5%BC%9F"]]},
+ {name:"PhúX",lane:"pc",why:"",yc:"UCaBfI1EW0UNXeOBG1WLCB5w",tags:["Tiếng Việt","Máy tính","Windows","Linux","YouTube"],
+  desc:"Kênh hướng dẫn máy tính của Phú: cài Windows 11, chia phân vùng ổ cứng, tạo USB boot, cài Linux. Video mới tự cập nhật.",
+  vids:[{t:"Ước gì Microsoft làm ra bản OS như thế này",d:"23/12",src:yt("yfEELHLtfKg")},{t:"SMART DUAL BOOT | Giúp bạn cài nhiều Win lên máy tính",d:"10/12",src:yt("ZDptsBBnEec")},{t:"Cài Win 11 26H2 chuẩn UEFI",d:"09/12",src:yt("zSh7nOd4s2g")},{t:"Cách phân vùng ổ cứng chuẩn UEFI/GPT thủ công",d:"08/12",src:yt("8UjlnVcNDCU")},{t:"Tạo USB Multiboot cực kỳ đơn giản và tiện lơi",d:"07/12",src:yt("JiXHOSVPXF0")},{t:"Có lẽ đây là cách tạo USB BOOT cài Win 11 26H2 tiện lợi nhất",d:"05/12",src:yt("LQOrJBoKado")}],
+  links:[["Kênh YouTube","https://www.youtube.com/@phuxxxxx"],["Tất cả video","https://www.youtube.com/@phuxxxxx/videos"]]}
 ];
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -378,7 +382,7 @@ var FRESH_TW=null,FRESH_YT=null,LIVE={},userActed=false;
 function fmtDate(t){return new Date(t*1000).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}
 function fmtDur(x){x=Math.round(x);var h=Math.floor(x/3600),m=Math.floor(x%3600/60),q=x%60;return h+":"+(m<10?"0":"")+m+":"+(q<10?"0":"")+q}
 function twLogin(c){var m=c.live&&/player\.twitch\.tv\/\?channel=([^&]+)/.exec(c.live.src);return m?m[1].toLowerCase():null}
-function ytChan(c){var m=c.live&&/live_stream\?channel=(UC[\w-]{22})/.exec(c.live.src);return m?m[1]:null}
+function ytChan(c){if(c.yc)return c.yc;var m=c.live&&/live_stream\?channel=(UC[\w-]{22})/.exec(c.live.src);return m?m[1]:null}
 function calcSched(list){
   var now=Date.now()/1000,st=list.map(function(v){return v.s}).filter(Boolean);if(!st.length)return null;
   var hs=st.map(function(t){var d=new Date((t+25200)*1000);return d.getUTCHours()+d.getUTCMinutes()/60});
@@ -391,6 +395,7 @@ function calcSched(list){
   return {lo:lo,hi:hi,dur:ds.length?Math.round(ds[Math.floor(ds.length/2)]/360)/10:null,d14:Object.keys(days).length,last:Math.max.apply(null,st)};
 }
 function schedOf(c){
+  if(!c.live&&c.yc)return c.ytLast?{txt:"Video mới nhất đăng lúc "+fmtDate(c.ytLast)+" ("+ago(c.ytLast)+").",note:""}:null;
   var yc=ytChan(c);
   if(c.ytLast){var old=Date.now()/1000-c.ytLast>60*86400;
     return {txt:(SCHED_TXT[c.name]?SCHED_TXT[c.name]+" ":"")+"Video hoặc buổi live mới nhất đăng lúc "+fmtDate(c.ytLast)+" ("+ago(c.ytLast)+")."+(old?" Kênh có vẻ đã ngừng đăng.":""),note:"Tự cập nhật từ YouTube."}}
@@ -402,7 +407,7 @@ function schedOf(c){
   return {txt:"Thường bắt đầu "+w+" (giờ Việt Nam)"+(x.dur?", mỗi buổi khoảng "+String(x.dur).replace(".",",")+" tiếng":"")+", phát "+x.d14+" ngày trong 14 ngày qua.",last:"Buổi gần nhất bắt đầu "+fmtDate(x.last)+" ("+ago(x.last)+").",
     note:fresh?"Tự tính từ các buổi gần nhất trên Twitch, cập nhật vài tiếng một lần.":"Tính từ các buổi gần nhất trên Twitch, số liệu ngày "+SCHED_AT+"."};
 }
-var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"],["tft","ĐTCL (TFT)"]];
+var LANES=[["all","Tất cả"],["top","Đường trên"],["jungle","Đi rừng"],["mid","Đường giữa"],["adc","Xạ thủ"],["support","Hỗ trợ"],["other","Chưa rõ đường"],["tft","ĐTCL (TFT)"],["pc","Máy tính"]];
 var laneNow="all",curIdx=0,query="";
 function inLane(c,l){return l==="all"||(l==="live"?!!c.liveNow:c.lane===l)}
 function norm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d")}
@@ -439,13 +444,13 @@ function select(i){
   $("tags").innerHTML=tg.map(function(t){return "<span>"+esc(t)+"</span>"}).join("");
   $("desc").textContent=c.desc+(c.why&&c.why!==c.desc&&c.why!=="Kênh do bạn thêm."?" "+c.why:"");
   var sc=schedOf(c);
-  if(sc){$("sched").hidden=false;$("sched").innerHTML="<b>Giờ phát</b>"+(c.liveNow?'<span class="livetx">Đang live từ '+esc(fmtDate(c.liveNow.s))+(c.liveNow.v!=null?", "+c.liveNow.v+" người xem":"")+".</span> ":"")+esc(sc.txt)+(sc.last?" "+esc(sc.last):"")+(sc.note?'<div class="sm">'+esc(sc.note)+' Lịch có thể thay đổi.</div>':"")}else{$("sched").hidden=true}
+  if(sc){$("sched").hidden=false;$("sched").innerHTML="<b>"+(c.live?"Giờ phát":"Cập nhật")+"</b>"+(c.liveNow?'<span class="livetx">Đang live từ '+esc(fmtDate(c.liveNow.s))+(c.liveNow.v!=null?", "+c.liveNow.v+" người xem":"")+".</span> ":"")+esc(sc.txt)+(sc.last?" "+esc(sc.last):"")+(sc.note?'<div class="sm">'+esc(sc.note)+' Lịch có thể thay đổi.</div>':"")}else{$("sched").hidden=true}
   var links=c.links.slice();var twc=c.live&&/player\.twitch\.tv\/\?channel=([^&]+)/.exec(c.live.src);
   if(twc&&!links.some(function(l){return /\/videos/.test(l[1])}))links.push(["Tất cả video","https://www.twitch.tv/"+twc[1]+"/videos?filter=archives&sort=time"]);
   $("links").innerHTML=links.map(function(l,k){return '<a class="btn'+(k?" sec":"")+'" href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>'}).join("");
   var items=[];if(c.live)items.push(c.live);items=items.concat(c.vids);curItems=items;
   var h="";
-  if(items.length){h+="<h3>Phát lại và live ("+c.vids.length+")</h3><div class='list'>"+items.map(function(it,k){return '<button class="item" data-src="'+esc(it.src)+'" data-k="'+k+'"><span class="ic">'+(it===c.live?(c.liveNow?'<b style="color:#ff4d4d">●</b>':"LIVE"):"▶")+'</span><span class="tt">'+esc(it.t)+'</span><span class="du">'+esc(it.d||"")+'</span></button>'}).join("")+"</div>";
+  if(items.length){h+="<h3>"+(c.live?"Phát lại và live":"Video")+" ("+c.vids.length+")</h3><div class='list'>"+items.map(function(it,k){return '<button class="item" data-src="'+esc(it.src)+'" data-k="'+k+'"><span class="ic">'+(it===c.live?(c.liveNow?'<b style="color:#ff4d4d">●</b>':"LIVE"):"▶")+'</span><span class="tt">'+esc(it.t)+'</span><span class="du">'+esc(it.d||"")+'</span></button>'}).join("")+"</div>";
     h+='<p class="note">Bấm vào khung video để phát. Tiếng bật sẵn, nếu chưa nghe thấy hãy kiểm tra nút loa trong khung phát.'+(twc?' Twitch tự xóa video phát lại sau một thời gian; nếu video báo lỗi, bấm "Tất cả video" để xem bản mới.':'')+'</p>'}
   $("lists").innerHTML=h;
   $("lists").onclick=function(e){var b=e.target.closest(".item");if(b)play(items[+b.dataset.k],items[+b.dataset.k].t,c)};
