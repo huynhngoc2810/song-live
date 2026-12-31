@@ -2,7 +2,7 @@
 // Trạng thái đang live của các kênh Twitch qua DecAPI (decapi.me, không cần mã).
 // Kết quả lưu tạm 5 phút trong KV để không gọi DecAPI quá nhiều (giới hạn 100 lượt/phút).
 
-const BUILTIN = ["alicopter", "antilipsi", "clap_clap_city", "eisukelol", "jayden", "kevduz", "meowdekaiser_", "mordeontop", "muckfordekaiser", "rabblelol", "snkarma", "solarbacca", "themissingward", "xthexneax", "zedking", "spencer_tft", "frodan", "k3soju", "setsuko", "dishsoap", "robivankenob", "nattynattlol", "agurin", "thebausffs", "lol_nemesis", "azzapp"];
+const BUILTIN = ["alicopter", "antilipsi", "clap_clap_city", "eisukelol", "jayden", "kevduz", "meowdekaiser_", "mordeontop", "muckfordekaiser", "rabblelol", "snkarma", "solarbacca", "themissingward", "xthexneax", "zedking", "spencer_tft", "frodan", "k3soju", "setsuko", "dishsoap", "robivankenob", "wasianiverson", "nattynattlol", "agurin", "thebausffs", "lol_nemesis", "azzapp"];
 const TTL = 300;
 const KEY = "live_cache_v1";
 const json = (o, s = 200) => new Response(JSON.stringify(o), {
