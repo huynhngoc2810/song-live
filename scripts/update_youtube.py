@@ -27,6 +27,14 @@ def tab(ch, name):
         return []
     return json.loads(r.stdout).get("entries") or []
 
+def title(vid, fallback):
+    """Tiêu đề gốc: máy chủ GitHub hay nhận bản YouTube tự dịch sang tiếng Anh."""
+    try:
+        u = f"https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v={vid}"
+        return json.load(urllib.request.urlopen(u, timeout=20))["title"]
+    except Exception:
+        return fallback
+
 def channel(ch):
     known = {v["id"]: v for v in old.get("vods", {}).get(ch, [])}
     found, ok = {}, False
@@ -47,7 +55,8 @@ def channel(ch):
             if not s and e.get("live_status") == "is_live":
                 s = int(time.time())
             if s:
-                found[vid] = {"id": vid, "t": (e.get("title") or "")[:150], "s": int(s), "a": 1}
+                t = known[vid]["t"] if vid in known else title(vid, e.get("title") or "")
+                found[vid] = {"id": vid, "t": t[:150], "s": int(s), "a": 1}
     lst = sorted(found.values(), key=lambda v: -v["s"])[:15]
     if not ok or not lst:  # giữ dữ liệu cũ nếu kênh lỗi
         lst = old.get("vods", {}).get(ch, [])
