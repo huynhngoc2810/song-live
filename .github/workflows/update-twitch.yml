@@ -1,8 +1,10 @@
-name: Cập nhật video Twitch
+name: Cập nhật video Twitch và YouTube
 on:
   schedule:
     - cron: "23 */4 * * *"   # mỗi 4 tiếng
   workflow_dispatch: {}
+  push:
+    paths: [scripts/update_youtube.py, .github/workflows/update-twitch.yml]
 permissions:
   contents: write
 concurrency: update-twitch
@@ -16,9 +18,10 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -U yt-dlp
       - run: python scripts/update_twitch.py
+      - run: python scripts/update_youtube.py
       - name: Commit nếu có thay đổi
         run: |
           git config user.name "song-live-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/twitch.json
-          git diff --cached --quiet || (git commit -m "Cập nhật video Twitch" && git push)
+          git add data/twitch.json data/youtube.json
+          git diff --cached --quiet || (git commit -m "Cập nhật video" && git pull --rebase && git push)
